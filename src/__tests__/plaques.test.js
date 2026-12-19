@@ -206,6 +206,34 @@ describe("/api/plaque scans", () => {
   });
 });
 
+describe("scan methods, bots and bodies", () => {
+  test("HEAD gets the redirect but isn't counted; bots aren't counted; POST to a code is refused", async () => {
+    const head = await run({ method: "HEAD", query: { scan: "/AB2C" } });
+    expect(head.res.statusCode).toBe(302);
+    expect(head.db.calls.some(c => c.path === "/rest/v1/plaque_scans")).toBe(false);
+    const bot = await run({ query: { scan: "/AB2C" }, headers: { "user-agent": "facebookexternalhit/1.1" } });
+    expect(bot.res.statusCode).toBe(302);
+    expect(bot.db.calls.some(c => c.path === "/rest/v1/plaque_scans")).toBe(false);
+    const post = await run({ method: "POST", query: { scan: "/AB2C" }, headers: { "content-type": "application/json" }, body: {} });
+    expect(post.res.statusCode).toBe(405);
+    expect(post.db.calls.some(c => c.path.includes("registrations"))).toBe(false);
+  });
+
+  test("a body that can't be parsed is a 400, not a crash", async () => {
+    const res = mockRes();
+    const req = { method: "POST", query: {}, headers: { "content-type": "application/json", "x-forwarded-for": "10.201.0.1", cookie: `${gate.COOKIE}=${await gate.signToken({ testerId: "t", exp: gate.nowSec() + 3600 }, SECRET)}` } };
+    Object.defineProperty(req, "body", { get() { throw new Error("Invalid JSON"); } });
+    await plaque(req, res, { env: ENV, fetchImpl: fakeDb().fetchImpl, waitUntil: null });
+    expect(res.statusCode).toBe(400);
+  });
+
+  test("emails with control or non-ASCII space characters are refused before the database", () => {
+    expect(P.validateRegistration({ code: "AB2C", email: "a\u0000@b.co", species: "x" }).ok).toBe(false);
+    expect(P.validateRegistration({ code: "AB2C", email: "a\u0085b@c.co", species: "x" }).ok).toBe(false);
+    expect(P.validateRegistration({ code: "AB2C", email: "a.b+c@d.com.au", species: "x" }).ok).toBe(true);
+  });
+});
+
 describe("scan details", () => {
   test("device types", () => {
     expect(P.deviceFrom("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")).toBe("android");
@@ -282,9 +310,11 @@ describe("/api/plaque gated lookups and registration", () => {
   test("registration is rate limited per address", async () => {
     const h = { ...JSON_CT, ...(await cookie()), "x-forwarded-for": "10.200.0.1" };
     const codes = [];
-    for (let i = 0; i < 7; i++) codes.push((await run({ method: "POST", headers: h, body: { code: "AB2C", email: `a${i}@b.co`, species: "central-bearded-dragon" } })).res.statusCode);
-    expect(codes.slice(0, 5).every(c => c === 200)).toBe(true);
-    expect(codes[6]).toBe(429);
+    // Refused (ungated) tries don't use up the address's budget.
+    for (let i = 0; i < 25; i++) expect((await run({ method: "POST", headers: { ...JSON_CT, "x-forwarded-for": "10.200.0.1" }, body: {} })).res.statusCode).toBe(401);
+    for (let i = 0; i < 22; i++) codes.push((await run({ method: "POST", headers: h, body: { code: "AB2C", email: `a${i}@b.co`, species: "central-bearded-dragon" } })).res.statusCode);
+    expect(codes.slice(0, 20).every(c => c === 200)).toBe(true);
+    expect(codes[21]).toBe(429);
   });
 });
 

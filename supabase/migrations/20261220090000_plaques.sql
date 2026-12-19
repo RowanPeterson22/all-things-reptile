@@ -62,7 +62,7 @@ comment on table public.plaque_scans is 'QR plaque scans. No IP address or user 
 create table public.plaque_registrations (
   id                    bigint generated always as identity primary key,
   code                  text not null references public.plaques (code) on delete cascade,
-  email                 text not null check (char_length(email) between 3 and 254 and email = lower(email) and email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
+  email                 text not null check (char_length(email) between 3 and 254 and email = lower(email) and email ~ '^[!-?A-~]+@[!-?A-~]+\.[!-?A-~]+$'),
   species               text not null check (species ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(species) <= 100),
   marketing_consent     boolean not null default false,
   consent_at            timestamptz,
@@ -90,6 +90,24 @@ create trigger plaque_groups_touch before update on public.plaque_groups
   for each row execute function public.plaques_touch();
 create trigger plaque_registrations_touch before update on public.plaque_registrations
   for each row execute function public.plaques_touch();
+
+-- A repeat opt-in keeps the time consent was first given.
+create or replace function public.plaque_registrations_keep_consent()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if old.marketing_consent and new.marketing_consent then
+    new.consent_at := old.consent_at;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.plaque_registrations_keep_consent() from public, anon, authenticated;
+create trigger plaque_registrations_keep_consent before update on public.plaque_registrations
+  for each row execute function public.plaque_registrations_keep_consent();
 
 -- RLS on, no client access, service_role DML only (scans: no UPDATE, it's a log).
 alter table public.plaque_groups enable row level security;

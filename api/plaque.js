@@ -39,7 +39,9 @@ const P = require("../lib/plaques");
 // someone walking the code space. Registration: tight.
 const scanLimited = makeRateLimiter({ windowMs: 60 * 1000, max: 60 });
 const lookupLimited = makeRateLimiter({ windowMs: 60 * 1000, max: 30 });
-const registerLimited = makeRateLimiter({ windowMs: 60 * 1000, max: 5 });
+// Counted only once a request has passed the gate, so an expo crowd behind one
+// address (venue Wi-Fi, carrier NAT) isn't locked out by others' failed tries.
+const registerLimited = makeRateLimiter({ windowMs: 60 * 1000, max: 20 });
 
 const page = (res, status, kind) => {
   for (const [k, v] of Object.entries(P.PAGE_HEADERS)) res.setHeader(k, v);
@@ -47,7 +49,9 @@ const page = (res, status, kind) => {
 };
 
 // Runs after the response where the platform allows it (waitUntil), so the
-// redirect isn't held up by the insert; awaited otherwise (tests, vercel dev).
+// redirect isn't held up by the insert. With no wait function (the tests) it's
+// awaited; outside Vercel, @vercel/functions' waitUntil is a no-op and the
+// already-started insert simply finishes on its own.
 const background = async (p, wait = waitUntil) => {
   const safe = p.catch(() => { /* logged in lib/plaques.js; a lost scan never blocks the redirect */ });
   try { if (typeof wait === "function") { wait(safe); return; } } catch (e) { /* no request context */ }
@@ -59,6 +63,12 @@ const scan = async (req, res, deps) => {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Robots-Tag", "noindex, nofollow");
   res.setHeader("Referrer-Policy", "no-referrer");
+  // Only GET and HEAD are scans. HEAD (link unfurlers, some QR apps) gets the
+  // redirect but isn't counted.
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    res.setHeader("Allow", "GET, HEAD");
+    return page(res, 405, "unknown");
+  }
   const raw = typeof req.query.scan === "string" ? req.query.scan : "";
   if (raw.replace(/\//g, "").trim() === "") {
     res.setHeader("Location", P.STORE_ORIGIN);
@@ -85,7 +95,8 @@ const scan = async (req, res, deps) => {
     source: P.sourceFrom(req.query.src),
     destination,
   };
-  await background(P.recordScan(cfg, details, deps.fetchImpl), deps.waitUntil);
+  // Bots and HEAD requests don't count as scans.
+  if (req.method === "GET" && details.device !== "bot") await background(P.recordScan(cfg, details, deps.fetchImpl), deps.waitUntil);
   res.setHeader("Location", destination);
   return res.status(302).send("");
 };
@@ -125,10 +136,12 @@ const register = async (req, res, deps) => {
   res.setHeader("Cache-Control", "no-store");
   // JSON only: a cross-site form can't send it without a CORS preflight we never answer.
   if (!/^application\/json\b/i.test((req.headers && req.headers["content-type"]) || "")) return res.status(415).json({ error: "Send a JSON body." });
-  if (registerLimited(clientIp(req))) return res.status(429).json({ error: "Too many tries. Wait a minute." });
   const cfg = await gated(req, res, deps);
   if (!cfg) return undefined;
-  const body = req.body && typeof req.body === "object" ? req.body : {};
+  if (registerLimited(clientIp(req))) return res.status(429).json({ error: "Too many tries. Wait a minute." });
+  let body;
+  try { body = req.body; } catch (e) { return res.status(400).json({ error: "Send a JSON body." }); }
+  body = body && typeof body === "object" ? body : {};
   // Honeypot: a field people never see. Bots that fill it get a quiet "ok".
   if (typeof body.website === "string" && body.website.trim()) return res.status(200).json({ ok: true });
   const v = P.validateRegistration(body);
@@ -148,7 +161,8 @@ const register = async (req, res, deps) => {
 const handler = async (req, res, deps = {}) => {
   const d = { env: deps.env || process.env, fetchImpl: deps.fetchImpl, waitUntil: deps.waitUntil };
   req.query = req.query || {};
-  if (req.method === "GET" && req.query.scan !== undefined) return scan(req, res, d);
+  // Scans first, whatever the method (middleware.js sends every atr.pet request here).
+  if (req.query.scan !== undefined) return scan(req, res, d);
   if (req.method === "GET" && (req.query.group !== undefined || req.query.code !== undefined)) return lookup(req, res, d);
   if (req.method === "POST") return register(req, res, d);
   res.setHeader("Allow", "GET, POST");

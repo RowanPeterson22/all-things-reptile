@@ -11,8 +11,10 @@
 //
 //   atr.pet, www.atr.pet   QR plaques. Handled first, before the gate: every
 //                      request is rewritten to /api/plaque?scan=<path>, which
-//                      logs the scan and redirects. Nothing on that host ever
-//                      reaches the app (no next()), and the middleware still
+//                      logs the scan and redirects. No page or asset on that
+//                      host ever reaches the app (no next()); atr.pet/api/*
+//                      isn't matched and reaches the functions as on the app
+//                      host (each checks access itself). The middleware still
 //                      never calls Supabase.
 //
 // ATR_PUBLIC=true is the launch switch: the gate is off and robots are allowed.

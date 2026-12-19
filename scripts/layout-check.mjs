@@ -115,6 +115,13 @@ async function route(r) {
     return json({ photos: SPECIES.slice(0, 12).flatMap(s => [photo(s.slug, 1)]) });
   }
   if (p === "/api/identify") return json(ID_RESULT);
+  if (p === "/api/plaque") {
+    // QR plaques: a 4-species group with long names (the widest case today).
+    const group = { slug: "childrens-python", name: "Children's Python", species: ["childrens-python", "stimsons-python", "spotted-python", "pygmy-python"] };
+    if (u.searchParams.get("group")) return json({ group });
+    if (u.searchParams.get("code")) return json({ plaque: { code: "AB2C", group } });
+    return json({ ok: true });
+  }
   if (p.startsWith("/api/")) return json({ ok: true });
   let f = path.join(BUILD, p);
   if (!f.startsWith(BUILD) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(BUILD, "index.html");
@@ -304,6 +311,9 @@ const ROUTES = [
   { label: "Coming soon: Sightings", url: "/community/sightings" },
   { label: "Coming soon: Which reptile suits me?", url: "/profile/which-reptile" },
   { label: "Customise Home", url: "/profile/home" },
+  { label: "Plaque: group page", url: "/group/childrens-python?plaque=AB2C" },
+  { label: "Plaque: register", url: "/plaque/AB2C" },
+  { label: "Plaque: register with an error", url: "/plaque/AB2C", after: async (p) => { await p.click('button[type="submit"]'); await wait(p, 150); } },
   { label: "Menu (☰) open", url: "/", after: async (p) => { await p.click('[data-testid="header-menu"]'); await wait(p, 200); } },
 ];
 

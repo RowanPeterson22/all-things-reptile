@@ -4,6 +4,7 @@ import { IconBadge } from "../components/SectionTiles";
 import { useSpeciesList } from "../data/speciesContent";
 import { CARE_GUIDES } from "../data/careGuides";
 import { GLOSSARY_TERMS } from "../data/glossary";
+import SpeciesRow from "../components/SpeciesRow";
 
 // ─── Search Results screen ────────────────────────────────────────
 // show: which result groups this visitor may open (per-tester sections).
@@ -32,11 +33,6 @@ const SearchResults = ({ query, onNavigate, show = ALL_GROUPS, live = false }) =
 
   const totalResults = speciesResults.length + careResults.length + glossaryResults.length;
 
-  const levelColour = (level) => {
-    if (level === "Beginner") return { bg: T.okBg, color: T.ok };
-    if (level === "Intermediate") return { bg: T.chipBg, color: T.chip };
-    return { bg: T.noBg, color: T.no };
-  };
   const row = (open) => ({ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", minHeight: 56, borderBottom: `1px solid ${T.rule}`, cursor: open ? "pointer" : "default" });
   const chev = <span aria-hidden="true" style={{ color: T.muted }}><Icon name="chevron" size={16} /></span>;
 
@@ -64,21 +60,7 @@ const SearchResults = ({ query, onNavigate, show = ALL_GROUPS, live = false }) =
 
       {speciesResults.length > 0 && <>
         <SectionHead icon="lizard" title="Species" count={speciesResults.length} />
-        {speciesResults.map(s => {
-          const lc = levelColour(s.level);
-          return (
-            <div key={s.id} onClick={() => s.page && onNavigate(s.page)}
-              style={{ ...row(s.page), opacity: s.page ? 1 : 0.8 }}>
-              <div aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 12, background: T.card, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, flexShrink: 0 }}>{s.emoji}</div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 15, fontWeight: 700, color: T.text, marginBottom: 2 }}>{s.name}</div>
-                <div style={{ fontSize: 13, color: T.muted, fontStyle: "italic", marginBottom: 5 }}>{s.latin}</div>
-                <span style={{ fontSize: 11, fontWeight: 700, padding: "2px 9px", borderRadius: 999, background: lc.bg, color: lc.color }}>{s.level}</span>
-              </div>
-              {chev}
-            </div>
-          );
-        })}
+        {speciesResults.map(s => <SpeciesRow key={s.id} species={s} onOpen={s.page ? () => onNavigate(s.page) : null} />)}
       </>}
 
       {careResults.length > 0 && <>

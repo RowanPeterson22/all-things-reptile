@@ -29,6 +29,9 @@
     },
     "api/species-photos.js": {
       "maxDuration": 10
+    },
+    "api/plaque.js": {
+      "maxDuration": 10
     }
   },
   "rewrites": [

@@ -9,6 +9,12 @@
 //   /robots.txt, /favicon.ico, /holding-logo.(webp|png)   always served (the holding page's only assets)
 //   anything else      needs the atr_gate cookie (HMAC-SHA256, ATR_GATE_SECRET)
 //
+//   atr.pet, www.atr.pet   QR plaques. Handled first, before the gate: every
+//                      request is rewritten to /api/plaque?scan=<path>, which
+//                      logs the scan and redirects. Nothing on that host ever
+//                      reaches the app (no next()), and the middleware still
+//                      never calls Supabase.
+//
 // ATR_PUBLIC=true is the launch switch: the gate is off and robots are allowed.
 // No ATR_GATE_SECRET: fail closed (holding page), except under `vercel dev`.
 // `npm start` doesn't run middleware at all.
@@ -21,6 +27,7 @@
 import { next, rewrite } from "@vercel/functions";
 import gate from "./lib/gate.js";
 import holding from "./lib/holdingPage.js";
+import plaqueCode from "./lib/plaqueCode.js";
 
 export const config = {
   // Everything except the API. The code below re-checks /api/ anyway.
@@ -32,11 +39,24 @@ const ROBOTS_PUBLIC = "User-agent: *\nDisallow:\n";
 const ALWAYS_OPEN = new Set(["/robots.txt", "/favicon.ico", "/holding-logo.webp", "/holding-logo.png"]);
 
 const text = (body) => new Response(body, { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+// atr.pet: robots stay out; everything else is a plaque scan (or the
+// friendly not-found page, or the store for "/"). The path goes as is;
+// /api/plaque normalises it (case-insensitive) and checks it.
+export const plaqueRewrite = (url) => {
+  if (url.pathname === "/robots.txt") return text(ROBOTS_GATED);
+  const dest = new URL("/api/plaque", url);
+  dest.searchParams.set("scan", url.pathname.slice(0, 64));
+  if (url.searchParams.get("src") === "app") dest.searchParams.set("src", "app");
+  return rewrite(dest);
+};
+
 const holdingResponse = () => new Response(holding.holdingPage(), { status: 200, headers: holding.HOLDING_HEADERS });
 
 export async function handleGate(request, env = process.env) {
   const url = new URL(request.url);
   const path = url.pathname;
+  // Plaque domain first, before the /api pass-through and the gate.
+  if (plaqueCode.isPlaqueHost(url.hostname) || plaqueCode.isPlaqueHost(request.headers.get("host"))) return plaqueRewrite(url);
   if (path === "/api" || path.startsWith("/api/")) return next();
 
   const mode = gate.gateMode(env);

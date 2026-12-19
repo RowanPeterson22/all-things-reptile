@@ -130,7 +130,8 @@ function inspect() {
   if (sw > vw) out.hscroll = { scrollWidth: sw, innerWidth: vw };
 
   const nav = document.querySelector('nav[aria-label="Main"]');
-  const excluded = (el) => el.closest("[data-layout-decor],[data-layout-overlay]") || (nav && nav.contains(el));
+  const foot = document.querySelector("[data-layout-foot]");
+  const excluded = (el) => el.closest("[data-layout-decor],[data-layout-overlay]") || (nav && nav.contains(el)) || (foot && foot.contains(el));
   const visible = (el) => {
     for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
       const cs = getComputedStyle(e);
@@ -235,12 +236,14 @@ function inspect() {
   }
 
   // The floating bar, scrolled to the very end: nothing under it.
-  if (nav) {
-    const n = nav.getBoundingClientRect();
+  // The same for the Amphibian credit band fixed beneath it.
+  for (const bar of [nav, foot]) {
+    if (!bar) continue;
+    const n = bar.getBoundingClientRect();
     for (const it of live) {
       const w = Math.min(it.r.right, n.right) - Math.max(it.r.left, n.left);
       const h = Math.min(it.r.bottom, n.bottom) - Math.max(it.r.top, n.top);
-      if (w > 1 && h > 1) out.underNav.push(label(it.el));
+      if (w > 1 && h > 1) out.underNav.push(label(it.el) + (bar === foot ? " (under credit)" : ""));
     }
   }
   return out;
@@ -300,6 +303,8 @@ const ROUTES = [
   { label: "My Profile", url: "/profile" },
   { label: "Coming soon: Sightings", url: "/community/sightings" },
   { label: "Coming soon: Which reptile suits me?", url: "/profile/which-reptile" },
+  { label: "Customise Home", url: "/profile/home" },
+  { label: "Menu (☰) open", url: "/", after: async (p) => { await p.click('[data-testid="header-menu"]'); await wait(p, 200); } },
 ];
 
 // --selftest: plant three faults on Home; the run must report all three.
@@ -419,6 +424,8 @@ async function shots(browser, dir) {
     ["Coming soon: Sightings", "17-coming-soon.png"],
     ["Search: python", "18-search.png"],
     ["Community", "19-community.png"],
+    ["Customise Home", "23-customise-home.png"],
+    ["Menu (☰) open", "24-menu.png"],
   ]);
   await at(320, [[ackie, "20-ackie-overview-320.png"], ["Home", "21-home-320.png"]]);
   // The viewport only (not full page) at 390, to show the floating bar over content.

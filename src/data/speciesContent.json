@@ -11,8 +11,7 @@
   "emoji": "🦎",
   "sortOrder": 0,
   "badges": [
-   "Beginner friendly",
-   "Australian native",
+   "Beginner",
    "Diurnal"
   ],
   "tabs": [
@@ -302,8 +301,7 @@
   "emoji": "🦎",
   "sortOrder": 1,
   "badges": [
-   "Beginner friendly",
-   "Australian native",
+   "Beginner",
    "Diurnal"
   ],
   "tabs": [
@@ -457,7 +455,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -618,8 +616,7 @@
   "emoji": "🦎",
   "sortOrder": 2,
   "badges": [
-   "Beginner friendly",
-   "Australian native",
+   "Beginner",
    "Cool climate"
   ],
   "tabs": [
@@ -774,7 +771,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -931,7 +928,6 @@
   "sortOrder": 3,
   "badges": [
    "Intermediate",
-   "Australian native",
    "Monogamous"
   ],
   "tabs": [
@@ -1097,7 +1093,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -1114,7 +1110,7 @@
        },
        {
         "title": "Tick infestation",
-        "detail": "Wild-caught Shinglebacks often carry ticks. Inspect any newly acquired animal thoroughly. Never collect from the wild.",
+        "detail": "Shinglebacks can carry ticks. Inspect any newly acquired animal thoroughly. Never collect from the wild.",
         "good": false
        },
        {
@@ -1246,8 +1242,7 @@
   "emoji": "🦎",
   "sortOrder": 4,
   "badges": [
-   "Beginner friendly",
-   "Australian native",
+   "Beginner",
    "Diurnal"
   ],
   "tabs": [
@@ -1388,7 +1383,7 @@
           "type": "warn",
           "tone": "red",
           "title": "Avoid for juveniles",
-          "text": "No spinach, avocado, citrus, or fireflies. No wild-caught insects."
+          "text": "No spinach, avocado or citrus. Never feed wild-caught insects."
          }
         ]
        },
@@ -1582,7 +1577,6 @@
   "sortOrder": 5,
   "badges": [
    "Intermediate",
-   "Australian native",
    "Nocturnal"
   ],
   "tabs": [
@@ -1720,7 +1714,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -1882,8 +1876,7 @@
   "emoji": "🦎",
   "sortOrder": 6,
   "badges": [
-   "Beginner friendly",
-   "Australian native",
+   "Beginner",
    "Nocturnal"
   ],
   "tabs": [
@@ -2016,7 +2009,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -2172,8 +2165,7 @@
   "emoji": "🦎",
   "sortOrder": 7,
   "badges": [
-   "Beginner friendly",
-   "Australian native",
+   "Beginner",
    "Nocturnal"
   ],
   "tabs": [
@@ -2300,7 +2292,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -2452,7 +2444,6 @@
   "sortOrder": 8,
   "badges": [
    "Intermediate",
-   "Australian native",
    "Nocturnal"
   ],
   "tabs": [
@@ -2602,7 +2593,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -2751,8 +2742,7 @@
   "emoji": "🦎",
   "sortOrder": 9,
   "badges": [
-   "Beginner friendly",
-   "Australian native",
+   "Beginner",
    "Arboreal"
   ],
   "tabs": [
@@ -2890,7 +2880,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -3052,8 +3042,7 @@
   "emoji": "🦎",
   "sortOrder": 10,
   "badges": [
-   "Beginner friendly",
-   "Australian native",
+   "Beginner",
    "Arboreal"
   ],
   "tabs": [
@@ -3191,7 +3180,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -3353,8 +3342,7 @@
   "emoji": "🦎",
   "sortOrder": 11,
   "badges": [
-   "Beginner friendly",
-   "Australian native",
+   "Beginner",
    "Diurnal"
   ],
   "tabs": [
@@ -3504,7 +3492,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -3665,8 +3653,7 @@
   "emoji": "🦎",
   "sortOrder": 12,
   "badges": [
-   "Beginner friendly",
-   "Australian native",
+   "Beginner",
    "Compact size"
   ],
   "tabs": [
@@ -3811,7 +3798,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -3833,7 +3820,7 @@
        },
        {
         "title": "Parasites",
-        "detail": "Annual faecal tests recommended. Common in wild-caught animals.",
+        "detail": "Annual faecal tests recommended, and test any new dragon before it joins your collection.",
         "good": false
        },
        {
@@ -3968,7 +3955,6 @@
   "sortOrder": 13,
   "badges": [
    "Intermediate",
-   "Australian native",
    "Arboreal"
   ],
   "tabs": [
@@ -4087,7 +4073,7 @@
         "freq": "Every 2 days"
        },
        {
-        "name": "Silkworms / hornworms",
+        "name": "Silkworms / Calci-worms (BSFL)",
         "detail": "High moisture, good supplement",
         "freq": "Weekly"
        },
@@ -4112,7 +4098,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -4269,7 +4255,6 @@
   "sortOrder": 14,
   "badges": [
    "Intermediate",
-   "Australian native",
    "Semi-aquatic"
   ],
   "tabs": [
@@ -4413,7 +4398,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -4575,7 +4560,6 @@
   "sortOrder": 15,
   "badges": [
    "Intermediate",
-   "Australian native",
    "Beginner monitor"
   ],
   "tabs": [
@@ -4702,11 +4686,6 @@
         "name": "Superworms / mealworms",
         "detail": "Good variety item",
         "freq": "Weekly"
-       },
-       {
-        "name": "Small lizards (skinks)",
-        "detail": "Rare occasional treat for adults",
-        "freq": "Rarely"
        }
       ]
      },
@@ -4886,7 +4865,6 @@
   "sortOrder": 16,
   "badges": [
    "Intermediate",
-   "Australian native",
    "Small species"
   ],
   "tabs": [
@@ -4925,9 +4903,9 @@
      },
      {
       "type": "basking",
-      "range": "45–60°C",
+      "range": "50–60°C",
       "title": "Very hot basking spot essential",
-      "text": "Like all monitors, Pygmy Mulgas require a very hot basking spot — at least 45–60°C surface temperature. This is non-negotiable for their health and digestion."
+      "text": "Like all monitors, Pygmy Mulgas need a very hot basking spot — aim for a 50–60°C surface, and never let it fall below 45°C. Measure the surface with an infrared thermometer, not the air temperature."
      },
      {
       "type": "label",
@@ -4938,7 +4916,7 @@
       "bars": [
        {
         "label": "Basking surface temp",
-        "value": "45–60°C",
+        "value": "50–60°C",
         "width": "96%",
         "hot": true
        },
@@ -5187,7 +5165,6 @@
   "sortOrder": 17,
   "badges": [
    "Intermediate",
-   "Australian native",
    "Arboreal"
   ],
   "tabs": [
@@ -5488,7 +5465,6 @@
   "sortOrder": 18,
   "badges": [
    "Intermediate",
-   "Australian native",
    "Native to the NT"
   ],
   "tabs": [
@@ -5789,7 +5765,6 @@
   "sortOrder": 19,
   "badges": [
    "Advanced",
-   "Australian native",
    "Large species"
   ],
   "tabs": [
@@ -5838,16 +5813,16 @@
      },
      {
       "type": "basking",
-      "range": "50–65°C",
+      "range": "50–60°C",
       "title": "Very hot basking spot essential",
-      "text": "Like all monitors, Sand Monitors need a very hot basking spot — 50–65°C surface temperature. This is essential for digestion and health. Measure the surface with an infrared thermometer, not the air temperature."
+      "text": "Like all monitors, Sand Monitors need a very hot basking spot — a 50–60°C surface. A spot a little hotter does no harm if the rest of the enclosure gives a full gradient down to the cool end. Measure the surface with an infrared thermometer, not the air temperature."
      },
      {
       "type": "temps",
       "bars": [
        {
         "label": "Basking surface temp",
-        "value": "50–65°C",
+        "value": "50–60°C",
         "width": "100%",
         "hot": true
        },
@@ -6107,7 +6082,6 @@
   "sortOrder": 20,
   "badges": [
    "Advanced",
-   "Australian native",
    "Arboreal"
   ],
   "tabs": [
@@ -6425,7 +6399,6 @@
   "sortOrder": 21,
   "badges": [
    "Intermediate",
-   "Australian native",
    "Aquatic"
   ],
   "tabs": [
@@ -6579,7 +6552,7 @@
     ]
    },
    {
-    "key": "health & setup",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -6734,7 +6707,6 @@
   "sortOrder": 22,
   "badges": [
    "Intermediate",
-   "Australian native",
    "Large species"
   ],
   "tabs": [
@@ -6862,7 +6834,7 @@
     ]
    },
    {
-    "key": "health & setup",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -7003,7 +6975,6 @@
   "sortOrder": 23,
   "badges": [
    "Intermediate",
-   "Australian native",
    "Aquatic"
   ],
   "tabs": [
@@ -7112,7 +7083,7 @@
        },
        {
         "name": "Aquatic plants",
-        "detail": "Water hyacinth, duckweed — eat naturally",
+        "detail": "Duckweed, native water ribbons or Vallisneria — eat naturally",
         "freq": "Can be left in tank"
        },
        {
@@ -7136,7 +7107,7 @@
     ]
    },
    {
-    "key": "health & setup",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -7274,7 +7245,6 @@
   "sortOrder": 24,
   "badges": [
    "Intermediate",
-   "Australian native",
    "Native to QLD & NSW"
   ],
   "tabs": [
@@ -7407,7 +7377,7 @@
     ]
    },
    {
-    "key": "health & setup",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -7553,8 +7523,7 @@
   "emoji": "🐍",
   "sortOrder": 25,
   "badges": [
-   "Beginner friendly",
-   "Australian native",
+   "Beginner",
    "Nocturnal"
   ],
   "tabs": [
@@ -7693,7 +7662,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -7754,7 +7723,7 @@
     ]
    },
    {
-    "key": "handling & breeding",
+    "key": "handling",
     "blocks": [
      {
       "type": "snakeHandling",
@@ -7884,8 +7853,7 @@
   "emoji": "🐍",
   "sortOrder": 26,
   "badges": [
-   "Beginner friendly",
-   "Australian native",
+   "Beginner",
    "Nocturnal"
   ],
   "tabs": [
@@ -8014,7 +7982,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -8075,7 +8043,7 @@
     ]
    },
    {
-    "key": "handling & breeding",
+    "key": "handling",
     "blocks": [
      {
       "type": "snakeHandling",
@@ -8205,8 +8173,7 @@
   "emoji": "🐍",
   "sortOrder": 27,
   "badges": [
-   "Beginner friendly",
-   "Australian native",
+   "Beginner",
    "Nocturnal"
   ],
   "tabs": [
@@ -8334,7 +8301,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -8395,7 +8362,7 @@
     ]
    },
    {
-    "key": "handling & breeding",
+    "key": "handling",
     "blocks": [
      {
       "type": "snakeHandling",
@@ -8526,7 +8493,6 @@
   "sortOrder": 28,
   "badges": [
    "Intermediate",
-   "Australian native",
    "Nocturnal"
   ],
   "tabs": [
@@ -8666,7 +8632,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -8683,7 +8649,7 @@
        },
        {
         "title": "Mites",
-        "detail": "Very common with carpets, especially from wild-caught or recently imported animals. Check skin folds and around eyes. Full enclosure strip-down required.",
+        "detail": "Very common with carpets, especially in newly acquired animals — quarantine every new snake. Check skin folds and around eyes. Full enclosure strip-down required.",
         "good": false
        },
        {
@@ -8732,7 +8698,7 @@
     ]
    },
    {
-    "key": "handling & breeding",
+    "key": "handling",
     "blocks": [
      {
       "type": "snakeHandling",
@@ -8863,7 +8829,6 @@
   "sortOrder": 29,
   "badges": [
    "Intermediate",
-   "Australian native",
    "Nocturnal"
   ],
   "tabs": [
@@ -8992,7 +8957,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -9053,7 +9018,7 @@
     ]
    },
    {
-    "key": "handling & breeding",
+    "key": "handling",
     "blocks": [
      {
       "type": "snakeHandling",
@@ -9184,7 +9149,6 @@
   "sortOrder": 30,
   "badges": [
    "Intermediate",
-   "Australian native",
    "Cool climate"
   ],
   "tabs": [
@@ -9308,7 +9272,7 @@
       "type": "warn",
       "tone": "gold",
       "title": "Fussy feeders",
-      "text": "Diamonds can be reluctant feeders, particularly in summer. Try scenting prey with lizard or frog (avoid wild-caught). Some individuals only accept prey from a hide or in darkness. Patience and consistency pays off."
+      "text": "Diamonds can be reluctant feeders, particularly in summer. Try scenting prey with shed skin from a captive lizard — never use wild animals. Some individuals only accept prey from a hide or in darkness. Patience and consistency pays off."
      },
      {
       "type": "warn",
@@ -9319,7 +9283,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -9385,7 +9349,7 @@
     ]
    },
    {
-    "key": "handling & breeding",
+    "key": "handling",
     "blocks": [
      {
       "type": "snakeHandling",
@@ -9516,7 +9480,6 @@
   "sortOrder": 31,
   "badges": [
    "Intermediate",
-   "Australian native",
    "Nocturnal"
   ],
   "tabs": [
@@ -9639,7 +9602,7 @@
       "type": "warn",
       "tone": "gold",
       "title": "Scenting for fussy hatchlings",
-      "text": "Rub prey with a skink or gecko to add lizard scent if the hatchling refuses plain mice. Most Womas convert to unscented rodents within a few feeds."
+      "text": "Scent the prey with shed skin from a captive lizard (ask a keeper friend) if the hatchling refuses plain mice. Never use wild lizards. Most Womas convert to unscented rodents within a few feeds."
      },
      {
       "type": "warn",
@@ -9650,7 +9613,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -9711,7 +9674,7 @@
     ]
    },
    {
-    "key": "handling & breeding",
+    "key": "handling",
     "blocks": [
      {
       "type": "snakeHandling",
@@ -9842,7 +9805,6 @@
   "sortOrder": 32,
   "badges": [
    "Intermediate",
-   "Australian native",
    "Specialist care"
   ],
   "tabs": [
@@ -9971,7 +9933,7 @@
       "type": "warn",
       "tone": "red",
       "title": "Hatchling feeding can be challenging",
-      "text": "Many Black-headed Python hatchlings are reluctant to take rodents. Scenting with lizard, offering live then pre-killed, or using assist-feeding techniques may be required. This is a species best purchased from an established, feeding captive-bred animal."
+      "text": "Many Black-headed Python hatchlings are reluctant to take rodents. Scenting with lizard shed skin, offering prey in a paper bag or at night, or vet-guided assist-feeding may be needed. Don't use live prey — it's banned under the NSW code, discouraged in other states, and rodents can badly injure a snake. If a hatchling still won't feed, get help from a reptile vet. This is a species best purchased as an established, feeding captive-bred animal."
      },
      {
       "type": "warn",
@@ -9982,7 +9944,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -10048,7 +10010,7 @@
     ]
    },
    {
-    "key": "handling & breeding",
+    "key": "handling",
     "blocks": [
      {
       "type": "snakeHandling",
@@ -10179,7 +10141,6 @@
   "sortOrder": 33,
   "badges": [
    "Advanced",
-   "Australian native",
    "Large species"
   ],
   "tabs": [
@@ -10318,7 +10279,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -10384,7 +10345,7 @@
     ]
    },
    {
-    "key": "handling & breeding",
+    "key": "handling",
     "blocks": [
      {
       "type": "snakeHandling",
@@ -10514,8 +10475,7 @@
   "emoji": "🐍",
   "sortOrder": 34,
   "badges": [
-   "Beginner friendly",
-   "Australian native",
+   "Beginner",
    "Nocturnal"
   ],
   "tabs": [
@@ -10655,7 +10615,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -10716,7 +10676,7 @@
     ]
    },
    {
-    "key": "handling & breeding",
+    "key": "handling",
     "blocks": [
      {
       "type": "snakeHandling",
@@ -10847,7 +10807,6 @@
   "sortOrder": 35,
   "badges": [
    "Intermediate",
-   "Australian native",
    "Semi-arboreal"
   ],
   "tabs": [
@@ -10992,7 +10951,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -11058,7 +11017,7 @@
     ]
    },
    {
-    "key": "handling & breeding",
+    "key": "handling",
     "blocks": [
      {
       "type": "snakeHandling",
@@ -11189,7 +11148,6 @@
   "sortOrder": 36,
   "badges": [
    "Intermediate",
-   "Australian native",
    "Semi-aquatic"
   ],
   "tabs": [
@@ -11329,7 +11287,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -11390,7 +11348,7 @@
     ]
    },
    {
-    "key": "handling & breeding",
+    "key": "handling",
     "blocks": [
      {
       "type": "snakeHandling",
@@ -11521,7 +11479,6 @@
   "sortOrder": 37,
   "badges": [
    "Advanced",
-   "Australian native",
    "Largest Australian python"
   ],
   "tabs": [
@@ -11665,7 +11622,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -11731,7 +11688,7 @@
     ]
    },
    {
-    "key": "handling & breeding",
+    "key": "handling",
     "blocks": [
      {
       "type": "snakeHandling",
@@ -11862,7 +11819,6 @@
   "sortOrder": 38,
   "badges": [
    "Advanced",
-   "Australian native",
    "Extremely rare"
   ],
   "tabs": [
@@ -11997,7 +11953,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -12058,7 +12014,7 @@
     ]
    },
    {
-    "key": "handling & breeding",
+    "key": "handling",
     "blocks": [
      {
       "type": "snakeHandling",
@@ -12199,8 +12155,7 @@
   "emoji": "🐸",
   "sortOrder": 39,
   "badges": [
-   "Beginner friendly",
-   "Australian native",
+   "Beginner",
    "Nocturnal"
   ],
   "tabs": [
@@ -12262,7 +12217,7 @@
       "type": "warn",
       "tone": "red",
       "title": "No chlorine or chloramine in water",
-      "text": "Frogs absorb water through their skin. Tap water must be dechlorinated before use — either let it sit for 24 hours or use a reptile-safe dechlorinator. Never use tap water directly."
+      "text": "Frogs absorb water through their skin. Always treat tap water with a water conditioner that neutralises both chlorine and chloramine. Letting water stand is not enough — many Australian supplies use chloramine, which doesn't evaporate. Never use tap water directly."
      },
      {
       "type": "label",
@@ -12338,7 +12293,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -12482,7 +12437,6 @@
   "sortOrder": 40,
   "badges": [
    "Intermediate",
-   "Australian native",
    "Large species"
   ],
   "tabs": [
@@ -12589,7 +12543,7 @@
         "freq": "Every 2–3 nights"
        },
        {
-        "name": "Silkworms / hornworms",
+        "name": "Silkworms / Calci-worms (BSFL)",
         "detail": "High moisture feeders",
         "freq": "Occasionally"
        },
@@ -12614,7 +12568,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -12770,8 +12724,7 @@
   "emoji": "🐸",
   "sortOrder": 41,
   "badges": [
-   "Beginner friendly",
-   "Australian native",
+   "Beginner",
    "Ground dwelling"
   ],
   "tabs": [
@@ -12903,7 +12856,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -13061,8 +13014,7 @@
   "emoji": "🐸",
   "sortOrder": 42,
   "badges": [
-   "Beginner friendly",
-   "Australian native",
+   "Beginner",
    "Tiny species"
   ],
   "tabs": [
@@ -13189,7 +13141,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -13341,8 +13293,7 @@
   "emoji": "🐸",
   "sortOrder": 43,
   "badges": [
-   "Beginner friendly",
-   "Australian native",
+   "Beginner",
    "Nocturnal"
   ],
   "tabs": [
@@ -13474,7 +13425,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -13631,7 +13582,6 @@
   "sortOrder": 44,
   "badges": [
    "Intermediate",
-   "Australian native",
    "Native to WA & NT"
   ],
   "tabs": [
@@ -13738,7 +13688,7 @@
         "freq": "Every 2–3 nights"
        },
        {
-        "name": "Silkworms / hornworms",
+        "name": "Silkworms / Calci-worms (BSFL)",
         "detail": "High moisture feeders",
         "freq": "Occasionally"
        },
@@ -13763,7 +13713,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -13920,7 +13870,6 @@
   "sortOrder": 45,
   "badges": [
    "Advanced",
-   "Australian native",
    "Arboreal"
   ],
   "tabs": [
@@ -14061,7 +14010,7 @@
       "type": "warn",
       "tone": "red",
       "title": "Feeding can be very challenging",
-      "text": "Green Tree Python hatchlings are notoriously difficult feeders. Many require lizard scenting, live prey, or assist feeding to get started. Purchase only captive-bred animals with a confirmed established feeding record — this cannot be stressed enough."
+      "text": "Green Tree Python hatchlings are notoriously difficult feeders. Many need lizard-scented prey (use shed skin from a captive lizard), prey offered at night from the perch, or vet-guided assist-feeding to get started. Don't use live prey — it's banned under the NSW code and risks injury to the snake. Purchase only captive-bred animals with a confirmed established feeding record — this cannot be stressed enough."
      },
      {
       "type": "warn",
@@ -14083,7 +14032,7 @@
     ]
    },
    {
-    "key": "health & shedding",
+    "key": "health",
     "blocks": [
      {
       "type": "label",
@@ -14141,7 +14090,7 @@
     ]
    },
    {
-    "key": "handling & breeding",
+    "key": "handling",
     "blocks": [
      {
       "type": "snakeHandling",

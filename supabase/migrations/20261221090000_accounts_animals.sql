@@ -41,6 +41,17 @@ create table public.animals (
 create index animals_user on public.animals (user_id, created_at);
 comment on table public.animals is 'My animals: a keeper''s animals (species = app slug, D4), optionally linked to the plaque they claimed. Server only.';
 
+-- Per-species plaques (Rowan, 20 Dec 2026): each species gets its own plaque
+-- (a keeper with all three beardies wants the right one on each tank). A
+-- plaque names one species, or a group for generic plaques; at least one.
+-- Only a few are pre-printed; the rest are printed on demand.
+alter table public.plaques
+  add column species text check (species is null or (species ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(species) <= 100)),
+  alter column group_slug drop not null,
+  add constraint plaques_species_or_group check (species is not null or group_slug is not null);
+create index plaques_species on public.plaques (species);
+comment on column public.plaques.species is 'The one species this plaque is for (app slug, D4). Null for a generic group plaque.';
+
 -- Plaque ownership. claim_code_hash: PBKDF2-SHA256 of the packed claim code
 -- (scripts/lib/claimCode.cjs format "pbkdf2-sha256$<iterations>$<salt>$<hash>").
 -- A plaque without one can't be claimed (e.g. test plaques made before this).

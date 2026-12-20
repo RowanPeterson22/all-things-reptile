@@ -14,9 +14,10 @@ import { visibleModules } from "../home/homeModules";
 //   explore   every section this visitor can see, as two-column tiles
 // A block with nothing to show is left out.
 
-const HomeScreen = ({ shell, tiles = shell.tiles, onEdit, onOpen, profileTab }) => {
+const HomeScreen = ({ shell, tiles = shell.tiles, onEdit, onOpen, profileTab, dataFor }) => {
   const open = (item) => onOpen(item.path);
-  const modules = visibleModules(shell, onOpen);
+  // dataFor(key): the keeper's data for a personal module (My animals today).
+  const modules = visibleModules(shell, onOpen, dataFor);
   const blocks = shell.homeBlocks.filter(b => (
     b === "personal" ? modules.length > 0
         : b === "featured" ? Boolean(shell.featured)

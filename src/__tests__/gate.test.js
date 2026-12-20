@@ -239,15 +239,16 @@ describe("invite bootstrap", () => {
 
   test("admins get every section; after launch testers also get the public ones", async () => {
     global.fetch = testerRows([{ id: TESTER, name: "Rowan", sections: ["id"], is_admin: true }]);
-    expect((await call({ method: "POST", headers: { "x-atr-beta": CODE } })).body.sections).toEqual(["id", "species", "care", "licensing", "glossary", "search", "credits"]);
+    expect((await call({ method: "POST", headers: { "x-atr-beta": CODE } })).body.sections).toEqual(["id", "species", "care", "licensing", "glossary", "search", "credits", "collection", "account"]);
     process.env.ATR_PUBLIC = "true";
     global.fetch = testerRows([{ id: TESTER, name: "Jane", sections: ["id"], is_admin: false }]);
     const r = await call({ method: "POST", headers: { "x-atr-beta": CODE } });
-    expect(r.body).toMatchObject({ gated: false, sections: ["id", "species", "care", "licensing", "glossary", "search", "credits"] });
+    expect(r.body).toMatchObject({ gated: false, sections: ["id", "species", "care", "licensing", "glossary", "search", "credits", "collection", "account"] });
     const pub = await call();
-    expect(pub.body).toMatchObject({ gated: false, sections: ["species", "care", "licensing", "glossary", "search", "credits"] });
+    expect(pub.body).toMatchObject({ gated: false, sections: ["species", "care", "licensing", "glossary", "search", "credits", "collection", "account"] });
     // The public layout: no AI ID, no tester-only placeholders; edge cached.
-    expect(pub.body.app.items.map(i => i.key)).toEqual(["species", "care", "licensing", "glossary", "search", "credits"]);
+    // After launch everyone can also have an ATR account and My animals.
+    expect(pub.body.app.items.map(i => i.key)).toEqual(["species", "care", "licensing", "glossary", "search", "credits", "collection", "account"]);
     expect(pub.headers["cache-control"]).toContain("s-maxage=30");
     delete process.env.ATR_PUBLIC;
     // Gated: nothing at all for a visitor with no code.

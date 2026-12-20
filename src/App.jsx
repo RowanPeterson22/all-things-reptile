@@ -23,7 +23,11 @@ import { accessFor } from "./constants/sections";
 import { SECTIONS as ALL_SECTIONS, shellFor } from "./constants/appLayout";
 import SpeciesScreen from "./screens/SpeciesScreen";
 import PlaqueGroupScreen from "./screens/PlaqueGroupScreen";
-import PlaqueRegisterScreen from "./screens/PlaqueRegisterScreen";
+import PlaqueScreen from "./screens/PlaqueScreen";
+import AnimalsScreen from "./screens/AnimalsScreen";
+import AccountScreen from "./screens/AccountScreen";
+import { initSession } from "./account/session";
+import { useKeeper } from "./account/keeper";
 import EnclosurePage from "./pages/care/EnclosurePage";
 import TempPage from "./pages/care/TempPage";
 import FeedingNutritionPage from "./pages/care/FeedingNutritionPage";
@@ -125,9 +129,10 @@ const DetailRoute = ({ table, legacy = {}, base, onBack, home = "/" }) => {
   return <PageComponent onBack={onBack} />;
 };
 
-// QR plaques (atr.pet/CODE lands on /group/<slug>?plaque=CODE; /plaque/CODE
-// registers it). Their own big titles; the group's name is on the page.
-const PLAQUE_TITLES = { group: "Your plaque", plaque: "Register your plaque" };
+// QR plaques: atr.pet/CODE lands on the plaque's own page, /plaque/CODE (its
+// species and "Register this plaque"); /group/<slug> lists a plaque group.
+const PLAQUE_TITLES = { group: "Your plaque", plaque: "Your plaque" };
+const OWN_TITLE_KEYS = { "/profile/collection": "collection", "/profile/account": "account" };
 const plaqueKind = (p) => { const m = /^\/(group|plaque)\/[^/]+$/.exec(p); return m ? m[1] : null; };
 
 const PlaqueGroupRoute = (props) => {
@@ -135,9 +140,9 @@ const PlaqueGroupRoute = (props) => {
   const { search } = useLocation();
   return <PlaqueGroupScreen key={slug} slug={slug} plaqueCode={new URLSearchParams(search).get("plaque") || ""} {...props} />;
 };
-const PlaqueRegisterRoute = (props) => {
+const PlaqueRoute = (props) => {
   const { code } = useParams();
-  return <PlaqueRegisterScreen key={code} code={code} {...props} />;
+  return <PlaqueScreen key={code} code={code} {...props} />;
 };
 
 // Browser tab / history title for a path: "<page> · All Things Reptile".
@@ -173,6 +178,11 @@ export function AppShell() {
   const [showSplash, setShowSplash] = useState(() => !isAdminPath);
   const [menuOpen, setMenuOpen] = useState(false);
   const homePrefs = useHomePrefs();
+  // ATR keeper login (D7): restore a stored session once, without loading the
+  // Supabase library unless there is one. Home's My animals card reads the
+  // keeper's animals from the shared store.
+  useEffect(() => { if (!isAdminPath) initSession(); }, [isAdminPath]);
+  const keeper = useKeeper();
   const [searchQuery, setSearchQuery] = useState("");
   // Taking ?invite= off the URL keeps the code out of history and screenshots.
   const beta = useBetaAccess(location.search, () => navigate("/id", { replace: true }));
@@ -182,6 +192,12 @@ export function AppShell() {
   // Published species names (D5) for testers, or for everyone once the site is public.
   const liveContent = betaOk || (pub.status === "ok" && pub.live === true);
   const speciesList = useSpeciesList(liveContent && !isAdminPath);
+  // Home's personal block: the keeper's animals (name · species), once signed in.
+  const homeData = (key) => {
+    if (key !== "animals" || keeper.status !== "ok" || !keeper.animals.length) return undefined;
+    const nameOf = (slug) => { const sp = speciesList.find(x => x.slug === slug); return sp ? sp.name : slug; };
+    return { items: keeper.animals.map(a => ({ label: a.name ? `${a.name} · ${nameOf(a.species)}` : nameOf(a.species) })) };
+  };
   // What this visitor can open and see. null while we don't know yet (checking,
   // a failed check, or a tester revoked mid-session while gated).
   const view = betaOk ? { sections: beta.sections, app: beta.app }
@@ -291,7 +307,9 @@ export function AppShell() {
   // ID, Community, My Profile), "Search" on /search; a single-screen visitor
   // gets the section's name.
   const tabLabel = tabByKey[activeTab] && tabByKey[activeTab].label;
-  const pageTitle = plaqueKind(pathname) ? PLAQUE_TITLES[plaqueKind(pathname)] : pathname === "/search" ? "Search" : (shell.full && tabLabel) || PATH_TITLES[pathname] || tabLabel || SITE;
+  // Built My Profile sections show their own name (with /admin's title).
+  const ownTitle = OWN_TITLE_KEYS[pathname] && shell.byKey[OWN_TITLE_KEYS[pathname]] ? shell.byKey[OWN_TITLE_KEYS[pathname]].title : null;
+  const pageTitle = ownTitle ? ownTitle : plaqueKind(pathname) ? PLAQUE_TITLES[plaqueKind(pathname)] : pathname === "/search" ? "Search" : (shell.full && tabLabel) || PATH_TITLES[pathname] || tabLabel || SITE;
 
   return (
     <ChromeContext.Provider value={chrome}>
@@ -320,7 +338,7 @@ export function AppShell() {
         <main style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
           <Routes>
             <Route path="/"              element={shell.full
-              ? <HomeScreen shell={shell} tiles={homeTiles(shell.tiles, homePrefs.prefs)} onEdit={() => go("/profile/home")} onOpen={go} profileTab={tabByKey.profile} />
+              ? <HomeScreen shell={shell} tiles={homeTiles(shell.tiles, homePrefs.prefs)} dataFor={homeData} onEdit={() => go("/profile/home")} onOpen={go} profileTab={tabByKey.profile} />
               : toHome} />
             <Route path="/search"        element={allow(access.search, searchQuery.length >= 2
               ? <SearchResults query={searchQuery} live={liveContent} show={{ species: access.speciesPages, care: access.careGuides, glossary: access.glossary }} onNavigate={(p) => { if (!URL_FOR_PAGE[p]) return; openPage(p); setSearchQuery(""); }} />
@@ -335,7 +353,11 @@ export function AppShell() {
             <Route path="/care/:slug"    element={allow(access.careGuides, <DetailRoute table={GUIDES_BY_SLUG} legacy={LEGACY_GUIDES} base="/care" onBack={handleBack} home={home} />)} />
             <Route path="/group/:slug"   element={<PlaqueGroupRoute canOpen={access.speciesPages} live={liveContent}
               onSpecies={(slug) => navigate(`/species/${slug}`, { state: { tab: activeTab } })} onRegister={(code) => navigate(`/plaque/${code}`)} />} />
-            <Route path="/plaque/:code"  element={<PlaqueRegisterRoute live={liveContent} />} />
+            <Route path="/plaque/:code"  element={<PlaqueRoute live={liveContent} canOpen={access.speciesPages} canRegister={access.has("account")}
+              onSpecies={(slug) => navigate(`/species/${slug}`, { state: { tab: activeTab } })} onAnimals={access.has("collection") ? () => go("/profile/collection") : undefined} />} />
+            <Route path="/profile/collection" element={section("collection", access.has("collection"),
+              <AnimalsScreen live={liveContent} canOpen={access.speciesPages} onSpecies={(slug) => navigate(`/species/${slug}`, { state: { tab: "profile" } })} />)} />
+            <Route path="/profile/account" element={section("account", access.has("account"), <AccountScreen />)} />
             {["community", "profile"].map(k => (
               <Route key={k} path={`/${k}`} element={tabByKey[k]
                 ? <TabPage tab={tabByKey[k]} items={shell.tiles.filter(i => i.tab === k)} onOpen={go} onEditHome={k === "profile" ? () => go("/profile/home") : undefined} />

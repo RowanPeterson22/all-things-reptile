@@ -78,21 +78,30 @@ const sqlString = (s) => `'${String(s).replace(/'/g, "''")}'`;
 
 // One transaction, plain INSERT: a code that already exists fails the whole
 // batch (re-run the script for new codes) instead of being skipped silently.
-const insertSql = (codes, { group, batch }) => `-- ${codes.length} plaques, group ${group}, batch ${batch}. Made by scripts/plaque-batch.mjs.
+// A plaque is for one species (species) or a generic group (group); the
+// label is whichever was given. hashes: { [code]: claim code hash } (claim
+// codes themselves never go in the SQL).
+const sqlOrNull = (v) => (v ? sqlString(v) : "null");
+const insertSql = (codes, { species = null, group = null, batch, hashes = {} }) => `-- ${codes.length} plaques, ${species ? `species ${species}` : `group ${group}`}, batch ${batch}. Made by scripts/plaque-batch.mjs.
 -- Run in the atr project's SQL editor. Fails (and inserts nothing) if any code exists already.
 begin;
-insert into public.plaques (code, group_slug, batch) values
-${codes.map(c => `  (${sqlString(c)}, ${sqlString(group)}, ${sqlString(batch)})`).join(",\n")};
+insert into public.plaques (code, species, group_slug, batch, claim_code_hash) values
+${codes.map(c => `  (${sqlString(c)}, ${sqlOrNull(species)}, ${sqlOrNull(group)}, ${sqlString(batch)}, ${sqlOrNull(hashes[c])})`).join(",\n")};
 commit;
 `;
 
-const csv = (codes, { group, batch }) => `code,url,group_slug,batch\n${codes.map(c => `${c},${plaqueUrl(c)},${group},${batch}`).join("\n")}\n`;
+const csv = (codes, { species = "", group = "", batch }) => `code,url,species,group_slug,batch\n${codes.map(c => `${c},${plaqueUrl(c)},${species || ""},${group || ""},${batch}`).join("\n")}\n`;
+
+// PRIVATE: each plaque's claim code, for printing the claim cards packed with
+// the plaques. Anyone with this file can claim the plaques: keep it off shared
+// drives and delete it once the cards are printed.
+const claimCsv = (codes, claimCodes, { batch }) => `code,claim_code,url,batch\n${codes.map(c => `${c},${claimCodes[c]},${plaqueUrl(c)},${batch}`).join("\n")}\n`;
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 // A4 contact sheets (portrait, 10 mm margins): every code's QR at its real
 // size with the code under it, for proofing and test scans. → [svg, ...]
-const contactSheets = (codes, { sizeMm = DEFAULT_SIZE_MM, group, batch, date }) => {
+const contactSheets = (codes, { sizeMm = DEFAULT_SIZE_MM, group, batch, date }) => { // group: the label (species or group)
   const W = 210, H = 297, M = 10, HEAD = 12, LABEL = 6, GAP = 4;
   const q = totalMm(sizeMm);
   const cellW = q + GAP, cellH = q + LABEL + GAP;
@@ -125,4 +134,4 @@ ${cells}
   return sheets;
 };
 
-module.exports = { QUIET, MODULES, DEFAULT_SIZE_MM, symbolQr, qrSvg, mintCodes, insertSql, csv, contactSheets, totalMm, normaliseCode };
+module.exports = { QUIET, MODULES, DEFAULT_SIZE_MM, symbolQr, qrSvg, mintCodes, insertSql, csv, claimCsv, contactSheets, totalMm, normaliseCode };

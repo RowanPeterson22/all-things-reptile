@@ -35,9 +35,9 @@
     { "key": "can-i-keep",     "tab": "profile",   "path": "/profile/can-i-keep-it",  "title": "Can I keep it?",          "blurb": "A licence check for your state", "icon": "check", "built": false, "tile": true, "status": "soon", "audience": "testers" },
     { "key": "shopping-lists", "tab": "profile",   "path": "/profile/shopping-lists", "title": "Shopping lists",          "blurb": "The set-up gear list for each species", "icon": "cart", "built": false, "tile": true, "status": "soon", "audience": "testers" },
     { "key": "suits-me",       "tab": "profile",   "path": "/profile/which-reptile",  "title": "Which reptile suits me?", "blurb": "A short quiz to find your match", "icon": "compass", "built": false, "tile": true, "status": "soon", "audience": "testers" },
-    { "key": "collection",     "tab": "profile",   "path": "/profile/collection",     "title": "My animals",              "blurb": "Your collection, all in one place", "icon": "snake", "built": false, "tile": true, "status": "soon", "audience": "testers" },
+    { "key": "collection",     "label": "My animals", "tab": "profile",   "path": "/profile/collection",     "title": "My animals",              "blurb": "Your collection, all in one place", "icon": "snake", "built": true, "perTester": true, "tile": true, "status": "live", "audience": "everyone" },
     { "key": "reminders",      "tab": "profile",   "path": "/profile/reminders",      "title": "Reminders",               "blurb": "Feeding, shedding, cleaning and vet visits", "icon": "bell", "built": false, "tile": true, "status": "soon", "audience": "testers" },
-    { "key": "account",        "tab": "profile",   "path": "/profile/account",        "title": "Account",                 "blurb": "Your ATR login and details", "icon": "settings", "built": false, "tile": true, "status": "soon", "audience": "testers" }
+    { "key": "account",        "label": "Account (sign-in, plaque registration)", "tab": "profile",   "path": "/profile/account",        "title": "Account",                 "blurb": "Your ATR login and details", "icon": "settings", "built": true, "perTester": true, "tile": true, "status": "live", "audience": "everyone" }
   ],
   "defaultSections": ["id"]
 }

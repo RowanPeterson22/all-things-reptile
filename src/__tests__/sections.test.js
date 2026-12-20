@@ -115,10 +115,13 @@ describe("shell: tabs, Home and routes by section", () => {
 
   test("no code (the public build after launch): the public sections, never ID or tester placeholders", async () => {
     await renderAt("/");
-    expect(tabKeys()).toEqual(["home", "learn"]);
+    // After launch, My Profile carries My animals and Account (ATR logins).
+    expect(tabKeys()).toEqual(["home", "learn", "profile"]);
     for (const k of ["species", "care", "licensing", "glossary"]) expect(screen.getByTestId(`tile-${k}`)).toBeInTheDocument();
     for (const k of ["id", "sightings", "shortlist"]) expect(screen.queryByTestId(`tile-${k}`)).toBeNull();
-    expect(screen.queryByTestId("planning-card")).toBeNull();
+    // My animals is public after launch, so Home's personal block shows its
+    // empty state: the "Planning your first reptile?" card.
+    expect(screen.getByTestId("planning-card")).toBeInTheDocument();
     await renderAt("/community/sightings");
     expect(where).toBe("/");
   });
@@ -130,7 +133,7 @@ describe("shell: tabs, Home and routes by section", () => {
     expect(global.fetch.mock.calls[0][0]).toBe("/api/beta-check");
     expect(screen.getByTestId("featured-card")).toHaveTextContent("Competitions");
     expect(screen.queryByTestId("tile-glossary")).toBeNull();
-    expect(tabKeys()).toEqual(["home", "learn", "community"]);
+    expect(tabKeys()).toEqual(["home", "learn", "community", "profile"]);
   });
 
   test("a failed check with a code offers a retry instead of opening sections", async () => {
@@ -280,7 +283,8 @@ describe("Home", () => {
   test("the personal block renders a module once it has data (registry)", () => {
     const shell = shellFor(resolveView(buildConfig(), { role: "tester", own: ["species", "care"] }));
     const mods = visibleModules(shell, () => {}, (k) => (k === "reminders" ? { items: ["Feed Ziggy"] } : undefined));
-    expect(mods.map(m => m.module.section)).toEqual(["collection", "reminders", "shopping-lists"]);
+    // My animals is a built section now: it shows only to testers given it.
+    expect(mods.map(m => m.module.section)).toEqual(["reminders", "shopping-lists"]);
     const filled = mods.filter(m => !m.module.isEmpty(m.ctx));
     expect(filled.map(m => m.module.key)).toEqual(["reminders"]);
     render(filled[0].module.render(filled[0].ctx));
@@ -314,7 +318,8 @@ describe("Learn, Community and My Profile", () => {
       .toEqual(["tile-sightings", "tile-ladders", "tile-competitions", "tile-venues", "tile-expos", "tile-breeders", "tile-snake-catchers", "tile-societies"]);
     await renderAt("/profile");
     expect(screen.getByTestId("planning-intro")).toHaveTextContent("Planning your first reptile?");
-    expect(within(screen.getByTestId("tab-grid-profile")).getAllByRole("button")).toHaveLength(7);
+    // Five placeholders; My animals and Account are built and need a grant.
+    expect(within(screen.getByTestId("tab-grid-profile")).getAllByRole("button")).toHaveLength(5);
     await act(async () => { fireEvent.click(screen.getByTestId("tile-suits-me")); });
     expect(where).toBe("/profile/which-reptile");
     expect(screen.getByTestId("coming-soon")).toHaveTextContent("Which reptile suits me?");
@@ -346,7 +351,8 @@ describe("layout rules (shared with the server)", () => {
   test("placeholders need no per-tester grant; built sections still do", () => {
     const v = resolveView(buildConfig(), { role: "tester", own: ["care", "glossary"] });
     expect(v.sections).toEqual(["care", "glossary"]);
-    expect(v.app.items.map(i => i.key)).toEqual(expect.arrayContaining(["sightings", "account", "reminders"]));
+    expect(v.app.items.map(i => i.key)).toEqual(expect.arrayContaining(["sightings", "shortlist", "reminders"]));
+    expect(v.app.items.map(i => i.key)).not.toContain("account");
     expect(v.app.items.map(i => i.key)).not.toContain("species");
   });
 

@@ -66,7 +66,7 @@ if (SPECIES.length !== 46) { console.error(`Expected 46 species, read ${SPECIES.
 
 // ── Mocks ──
 const L = require(path.join(ROOT, "src/constants/appLayout.js"));
-const BUILT = ["id", "species", "care", "licensing", "glossary", "search", "credits"];
+const BUILT = ["id", "species", "care", "licensing", "glossary", "search", "credits", "collection", "account"];
 const view = L.resolveView(L.buildConfig({ rows: [] }), { role: "tester", own: BUILT });
 const BETA = { ok: true, name: "Layout check", traits: {}, sections: view.sections, app: view.app, isAdmin: false, gated: true };
 
@@ -116,12 +116,23 @@ async function route(r) {
   }
   if (p === "/api/identify") return json(ID_RESULT);
   if (p === "/api/plaque") {
-    // QR plaques: a 4-species group with long names (the widest case today).
+    // QR plaques: a 4-species group with long names (the widest case today),
+    // and a species plaque. Keeper data: two animals, one with a long name.
     const group = { slug: "childrens-python", name: "Children's Python", species: ["childrens-python", "stimsons-python", "spotted-python", "pygmy-python"] };
+    const scope = u.searchParams.get("scope");
+    if (scope === "account") return json({ account: { email: "a.very.long.keeper.email.address@example.com.au", displayName: null, marketingConsent: false }, animals: [
+      { id: "a1", species: "black-spotted-ridge-tailed-monitor", name: "Sir Reginald Fluffington III", plaque: "AB2C", createdAt: "2026-12-20" },
+      { id: "a2", species: "pygmy-bearded-dragon", name: null, plaque: null, createdAt: "2026-12-21" },
+    ] });
     if (u.searchParams.get("group")) return json({ group });
-    if (u.searchParams.get("code")) return json({ plaque: { code: "AB2C", group } });
+    const code = u.searchParams.get("code");
+    if (code === "GR2P") return json({ plaque: { code, name: group.name, species: group.species, claimable: true, yours: false, animal: null } });
+    if (code) return json({ plaque: { code, name: null, species: ["black-spotted-ridge-tailed-monitor"], claimable: true, yours: false, animal: null } });
     return json({ ok: true });
   }
+  // Supabase Auth (a build made with REACT_APP_SUPABASE_URL=https://atr.local):
+  // sending a sign-in code always succeeds.
+  if (p.startsWith("/auth/v1/")) return json({});
   if (p.startsWith("/api/")) return json({ ok: true });
   let f = path.join(BUILD, p);
   if (!f.startsWith(BUILD) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(BUILD, "index.html");
@@ -312,8 +323,16 @@ const ROUTES = [
   { label: "Coming soon: Which reptile suits me?", url: "/profile/which-reptile" },
   { label: "Customise Home", url: "/profile/home" },
   { label: "Plaque: group page", url: "/group/childrens-python?plaque=AB2C" },
-  { label: "Plaque: register", url: "/plaque/AB2C" },
-  { label: "Plaque: register with an error", url: "/plaque/AB2C", after: async (p) => { await p.click('button[type="submit"]'); await wait(p, 150); } },
+  { label: "Plaque: species, signed out", url: "/plaque/AB2C" },
+  { label: "Plaque: sign-in code step", url: "/plaque/AB2C", after: async (p) => { await p.fill("#signin-email", "a.very.long.keeper.email.address@example.com.au"); await p.click('button[type="submit"]'); await wait(p, 300); } },
+  { label: "Plaque: species, signed in (claim)", url: "/plaque/AB2C", signedIn: true },
+  { label: "Plaque: claim with an error", url: "/plaque/AB2C", signedIn: true, after: async (p) => { await p.click('button[type="submit"]'); await wait(p, 150); } },
+  { label: "Plaque: group, signed in", url: "/plaque/GR2P", signedIn: true },
+  { label: "My animals: signed out", url: "/profile/collection" },
+  { label: "My animals: signed in", url: "/profile/collection", signedIn: true },
+  { label: "My animals: adding one", url: "/profile/collection", signedIn: true, after: async (p) => { await p.click("text=Add an animal"); await wait(p, 150); await p.fill('input[aria-label="Find a species"]', "python"); await wait(p, 150); } },
+  { label: "Account: signed out", url: "/profile/account" },
+  { label: "Account: signed in", url: "/profile/account", signedIn: true },
   { label: "Menu (☰) open", url: "/", after: async (p) => { await p.click('[data-testid="header-menu"]'); await wait(p, 200); } },
 ];
 
@@ -345,7 +364,22 @@ async function newPage(browser, width, dpr = 1) {
   return { ctx, p };
 }
 
+// A stand-in keeper session (supabase-js reads it from localStorage without
+// a network call while it hasn't expired). Only does anything in a build made
+// with REACT_APP_SUPABASE_URL / _PUBLISHABLE_KEY set; otherwise the account
+// screens show "not switched on", which is checked too.
+const SESSION = JSON.stringify({ access_token: "a.b.c", token_type: "bearer", expires_in: 3600, expires_at: 4102444800, refresh_token: "r",
+  user: { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", email: "a.very.long.keeper.email.address@example.com.au", aud: "authenticated", role: "authenticated", email_confirmed_at: "2026-12-20T00:00:00Z", app_metadata: {}, user_metadata: {}, created_at: "2026-12-20T00:00:00Z" } });
+const signedInState = new WeakMap(); // page → whether the app was loaded signed in
 async function visit(p, r) {
+  const want = Boolean(r.signedIn);
+  if ((signedInState.get(p) || false) !== want) {
+    // The app reads the session at start-up: reload it (with the splash).
+    await p.evaluate(([on, s]) => { try { if (on) localStorage.setItem("atr-auth", s); else localStorage.removeItem("atr-auth"); } catch (e) { /* private mode */ } }, [want, SESSION]);
+    await p.goto("http://atr.local/");
+    await wait(p, 3400);
+    signedInState.set(p, want);
+  }
   await go(p, "/");            // reset screen state (e.g. an open category)
   await go(p, r.url);
   await settle(p);

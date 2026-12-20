@@ -548,7 +548,7 @@ describe("testers", () => {
   test("sections: list carries the options and default; edits are validated and saved", async () => {
     const list = await call(testersHandler);
     expect(list.body.defaultSections).toEqual(["id"]);
-    expect(list.body.sections.map(o => o.key)).toEqual(["id", "species", "care", "licensing", "glossary", "search", "credits"]);
+    expect(list.body.sections.map(o => o.key)).toEqual(["id", "species", "care", "licensing", "glossary", "search", "credits", "collection", "account"]);
 
     const r = await call(testersHandler, { method: "PATCH", body: { id: TESTER_ID, sections: ["care", "id", "care"] } });
     expect(r.statusCode).toBe(200);

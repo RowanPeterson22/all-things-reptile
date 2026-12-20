@@ -14,10 +14,10 @@ import { Card } from "../components/SectionTiles";
 //   render(ctx)   the module's own content when not empty
 //
 // ctx: { item (the section's shell item), data (the module's data, when a
-// store exists), open(path) }. Nothing stores animals, reminders or shopping
-// lists yet, so every module is empty and Home shows one compact
-// "Planning your first reptile?" card instead. To make one real: give it a
-// data source on ctx.data, an isEmpty that checks it, and a render.
+// store exists), open(path) }. My animals is real (the signed-in keeper's
+// animals, src/account/keeper.js, passed in by the shell as dataFor);
+// reminders and shopping lists have no store yet. While every module is
+// empty Home shows one compact "Planning your first reptile?" card instead.
 
 const ModuleCard = ({ title, children, onMore }) => (
   <Card style={{ padding: 14 }}>

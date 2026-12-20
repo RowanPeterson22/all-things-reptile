@@ -48,7 +48,9 @@ test("minted codes are unique, valid and avoid taken ones", () => {
 test("insert SQL is one transaction with quoted values", () => {
   const sql = Q.insertSql(["AB2C", "ZZ9Z"], { group: "bearded-dragon", batch: "o'brien" });
   expect(sql).toMatch(/^-- .*\nbegin;/m);
-  expect(sql).toContain("('AB2C', 'bearded-dragon', 'o''brien')");
+  expect(sql).toContain("('AB2C', null, 'bearded-dragon', 'o''brien', null)");
+  const sp = Q.insertSql(["AB2C"], { species: "pygmy-bearded-dragon", batch: "b", hashes: { AB2C: "pbkdf2-sha256$100000$salt$hash" } });
+  expect(sp).toContain("('AB2C', 'pygmy-bearded-dragon', null, 'b', 'pbkdf2-sha256$100000$salt$hash')");
   expect(sql.trim().endsWith("commit;")).toBe(true);
   expect(sql).not.toMatch(/on conflict/i);
 });

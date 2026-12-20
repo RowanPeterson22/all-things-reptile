@@ -1,26 +1,33 @@
-// ─── /api/plaque (QR plaques) ─────────────────────────────────────
-// One function for the plaques (the project is near Vercel Hobby's function
-// cap: this is the 10th of 12).
+// ─── /api/plaque (QR plaques, keeper accounts, My animals) ────────
+// One function for plaques and the keeper features built on them (the
+// project is near Vercel Hobby's function cap: this is the 10th of 12, and
+// accounts extend it rather than adding an 11th).
 //
 //   GET ?scan=RAW[&src=app]  A plaque scan. middleware.js rewrites every
 //                            request on atr.pet / www.atr.pet here (before the
 //                            pre-launch gate), RAW being the path. Looks the
 //                            code up case-insensitively, logs the scan and 302s
 //                            to the plaque's override destination, else its
-//                            group page (/group/<slug>?plaque=CODE on the app).
+//                            own page in the app (/plaque/CODE).
 //                            atr.pet/ goes to the store. An unknown or retired
 //                            code gets a small friendly page (404) linking to
 //                            allthingsreptile.com.au. Never cached, so every
 //                            scan counts and a destination change is instant.
 //   GET ?group=<slug>        { group: { slug, name, species } } for the group
 //                            page.
-//   GET ?code=XXXX           { plaque: { code, group } } for the registration
-//                            page; 404 for an unknown or retired code.
-//   POST {code, email, species, marketingConsent}
-//                            Registers a plaque (email waitlist until logins
-//                            exist, D7). 200 { ok: true }.
+//   GET ?code=XXXX           { plaque: { code, name, species: [slugs], claimable,
+//                            yours, animal } } for the plaque's page; 404 for
+//                            an unknown or retired code. A species plaque has
+//                            one species, a group plaque its group's.
+//   POST ?scope=claim        Registers the plaque to the signed-in keeper (claim
+//                            code from the packaging) and adds it to My animals.
+//   ?scope=account           GET / POST / DELETE the keeper's account.
+//   ?scope=animals           POST / PATCH / DELETE My animals.
+// Keeper calls need "Authorization: Bearer <Supabase access token>" from an
+// ATR login with a confirmed email (lib/keepers.js); the tables stay closed
+// to clients.
 //
-// The group, code and register calls follow the app's pre-launch rule
+// Every call but the scan follows the app's pre-launch rule
 // (lib/speciesContent.js contentAccess): a valid atr_gate cookie or tester
 // code, else 401, until ATR_PUBLIC=true. The scan redirect is open: it only
 // ever sends people to our own sites, and the app behind it is still gated.
@@ -34,6 +41,8 @@ const { makeRateLimiter, clientIp } = require("../lib/rateLimit");
 const { contentAccess } = require("../lib/speciesContent");
 const { normaliseCode } = require("../lib/plaqueCode");
 const P = require("../lib/plaques");
+const K = require("../lib/keepers");
+const { verifyClaimCode } = require("../lib/claimCode");
 
 // Scans: generous (an expo crowd can share one address), just enough to slow
 // someone walking the code space. Registration: tight.
@@ -41,7 +50,19 @@ const scanLimited = makeRateLimiter({ windowMs: 60 * 1000, max: 60 });
 const lookupLimited = makeRateLimiter({ windowMs: 60 * 1000, max: 30 });
 // Counted only once a request has passed the gate, so an expo crowd behind one
 // address (venue Wi-Fi, carrier NAT) isn't locked out by others' failed tries.
-const registerLimited = makeRateLimiter({ windowMs: 60 * 1000, max: 20 });
+// Claims: generous per request (a keeper may register a dozen plaques after
+// the expo), but only 10 wrong claim codes a minute per keeper and address.
+const claimLimited = makeRateLimiter({ windowMs: 60 * 1000, max: 40 });
+const BAD_WINDOW_MS = 60 * 1000;
+const BAD_MAX = 10;
+const badTries = new Map(); // key → [times of wrong claim codes]
+const recentBad = (key) => (badTries.get(key) || []).filter(t => Date.now() - t < BAD_WINDOW_MS);
+const tooManyBad = (keys) => keys.some(k => recentBad(k).length >= BAD_MAX);
+const noteBad = (keys) => {
+  if (badTries.size > 5000) badTries.clear();
+  for (const k of keys) badTries.set(k, [...recentBad(k), Date.now()]);
+};
+const writeLimited = makeRateLimiter({ windowMs: 60 * 1000, max: 60 });
 
 const page = (res, status, kind) => {
   for (const [k, v] of Object.entries(P.PAGE_HEADERS)) res.setHeader(k, v);
@@ -112,6 +133,9 @@ const gated = async (req, res, deps) => {
 };
 
 // GET ?group= / ?code=
+// ?code also says whether the signed-in keeper (if any) already owns it, with
+// the animal it's linked to. It never says whether someone else does: that
+// only comes out once a correct claim code is entered.
 const lookup = async (req, res, deps) => {
   if (lookupLimited(clientIp(req))) return res.status(429).json({ error: "Too many tries. Wait a minute." });
   const cfg = await gated(req, res, deps);
@@ -122,39 +146,112 @@ const lookup = async (req, res, deps) => {
       return group ? res.status(200).json({ group }) : res.status(404).json({ error: "No such group." });
     }
     const plaque = await P.findPlaque(cfg, String(req.query.code), deps.fetchImpl);
-    const group = plaque && await P.findGroup(cfg, plaque.group_slug, deps.fetchImpl);
-    return plaque && group
-      ? res.status(200).json({ plaque: { code: plaque.code, group } })
-      : res.status(404).json({ error: "We couldn't find that plaque." });
+    const view = plaque && await P.plaqueView(cfg, plaque, deps.fetchImpl);
+    if (!view) return res.status(404).json({ error: "We couldn't find that plaque." });
+    const user = K.bearer(req) ? await K.verifyKeeper(cfg, req, deps.fetchImpl) : null;
+    const yours = Boolean(user && plaque.owner === user.id);
+    const animal = yours ? await K.animalForPlaque(cfg, user.id, plaque.code, deps.fetchImpl) : null;
+    return res.status(200).json({ plaque: { ...view, claimable: plaque.claimable, yours, animal } });
   } catch (e) {
-    return res.status(e instanceof P.PlaqueError ? e.status : 500).json({ error: e instanceof P.PlaqueError ? e.message : "Something went wrong." });
+    return fail(res, e);
   }
 };
 
-// POST
-const register = async (req, res, deps) => {
-  res.setHeader("Cache-Control", "no-store");
-  // JSON only: a cross-site form can't send it without a CORS preflight we never answer.
-  if (!/^application\/json\b/i.test((req.headers && req.headers["content-type"]) || "")) return res.status(415).json({ error: "Send a JSON body." });
-  const cfg = await gated(req, res, deps);
-  if (!cfg) return undefined;
-  if (registerLimited(clientIp(req))) return res.status(429).json({ error: "Too many tries. Wait a minute." });
+const fail = (res, e) => {
+  const known = e instanceof P.PlaqueError || e instanceof K.KeeperError;
+  if (!known) console.error("plaque: unexpected error");
+  return res.status(known ? e.status : 500).json({ error: known ? e.message : "Something went wrong." });
+};
+
+// Writes: JSON only (a cross-site form can't send it without a CORS preflight
+// we never answer, and every write also needs the keeper's bearer token).
+const readBody = (req, res) => {
+  if (!/^application\/json\b/i.test((req.headers && req.headers["content-type"]) || "")) { res.status(415).json({ error: "Send a JSON body." }); return null; }
   let body;
-  try { body = req.body; } catch (e) { return res.status(400).json({ error: "Send a JSON body." }); }
-  body = body && typeof body === "object" ? body : {};
-  // Honeypot: a field people never see. Bots that fill it get a quiet "ok".
-  if (typeof body.website === "string" && body.website.trim()) return res.status(200).json({ ok: true });
-  const v = P.validateRegistration(body);
-  if (!v.ok) return res.status(400).json({ error: v.error });
+  try { body = req.body; } catch (e) { res.status(400).json({ error: "Send a JSON body." }); return null; }
+  return body && typeof body === "object" && !Array.isArray(body) ? body : {};
+};
+
+// The pre-launch rule, then a signed-in keeper with a confirmed email.
+const keeper = async (req, res, deps) => {
+  const cfg = await gated(req, res, deps);
+  if (!cfg) return null;
   try {
-    const plaque = await P.findPlaque(cfg, v.value.code, deps.fetchImpl);
-    if (!plaque) return res.status(404).json({ error: "We couldn't find that plaque." });
-    const group = await P.findGroup(cfg, plaque.group_slug, deps.fetchImpl);
-    if (!group || !group.species.includes(v.value.species)) return res.status(400).json({ error: "Choose one of the species for this plaque." });
-    await P.saveRegistration(cfg, { ...v.value, code: plaque.code }, deps.fetchImpl);
-    return res.status(200).json({ ok: true });
+    const user = await K.verifyKeeper(cfg, req, deps.fetchImpl);
+    if (!user) { res.status(401).json({ error: "Sign in to your ATR account first." }); return null; }
+    return { cfg, user };
+  } catch (e) { fail(res, e); return null; }
+};
+
+// POST ?scope=claim { code, claimCode, species?, name? }
+// Registers a plaque to the signed-in keeper and adds it to My animals. Its
+// owner needs no claim code (e.g. re-adding it after removing the animal).
+const claim = async (req, res, deps) => {
+  const body = readBody(req, res);
+  if (!body) return undefined;
+  const k = await keeper(req, res, deps);
+  if (!k) return undefined;
+  if (claimLimited(clientIp(req)) || claimLimited(`u:${k.user.id}`)) return res.status(429).json({ error: "Too many tries. Wait a minute." });
+  const { cfg, user } = k;
+  try {
+    const plaque = await P.findPlaque(cfg, typeof body.code === "string" ? body.code : "", deps.fetchImpl);
+    const view = plaque && await P.plaqueView(cfg, plaque, deps.fetchImpl);
+    if (!view) return res.status(404).json({ error: "We couldn't find that plaque." });
+    const name = K.cleanName(body.name);
+    if (!name.ok) return res.status(400).json({ error: name.error || "That name won't work." });
+    const species = view.species.length === 1 ? view.species[0] : body.species;
+    if (!view.species.includes(species) || !K.validSpecies(species)) return res.status(400).json({ error: "Choose your species." });
+
+    if (plaque.owner !== user.id) {
+      if (!plaque.claimable) return res.status(409).json({ error: "This plaque can't be registered online. Email us at sales@allthingsreptile.com.au." });
+      const who = [clientIp(req), `u:${user.id}`];
+      if (tooManyBad(who)) return res.status(429).json({ error: "Too many wrong claim codes. Wait a minute." });
+      if (!(await verifyClaimCode(typeof body.claimCode === "string" ? body.claimCode : "", plaque.claimCodeHash))) {
+        noteBad(who);
+        return res.status(403).json({ error: "That claim code doesn't match this plaque. Check the card that came with it." });
+      }
+      if (plaque.owner || !(await K.takeOwnership(cfg, plaque.code, user.id, deps.fetchImpl))) {
+        return res.status(409).json({ error: "This plaque is already registered to another account. If it's yours, email us at sales@allthingsreptile.com.au." });
+      }
+    }
+    const existing = await K.animalForPlaque(cfg, user.id, plaque.code, deps.fetchImpl);
+    if (existing) return res.status(200).json({ animal: existing });
+    if (await K.countAnimals(cfg, user.id, deps.fetchImpl) >= K.MAX_ANIMALS) return res.status(400).json({ error: `You can keep up to ${K.MAX_ANIMALS} animals here.` });
+    const animal = await K.insertAnimal(cfg, { user_id: user.id, species, name: name.value, plaque_code: plaque.code }, deps.fetchImpl);
+    return res.status(200).json({ animal });
   } catch (e) {
-    return res.status(e instanceof P.PlaqueError ? e.status : 500).json({ error: e instanceof P.PlaqueError ? e.message : "Something went wrong." });
+    return fail(res, e);
+  }
+};
+
+// ?scope=account   GET → { account, animals }; POST { marketingConsent?, displayName? };
+//                  DELETE { confirm: "DELETE" } removes the login and everything with it.
+// ?scope=animals   POST { species, name? } add; PATCH { id, name?, species? }; DELETE { id }.
+const account = async (req, res, deps) => {
+  const body = req.method === "GET" ? {} : readBody(req, res);
+  if (!body) return undefined;
+  const k = await keeper(req, res, deps);
+  if (!k) return undefined;
+  if (req.method !== "GET" && writeLimited(`u:${k.user.id}`)) return res.status(429).json({ error: "Too many changes. Wait a minute." });
+  const { cfg, user } = k;
+  try {
+    if (req.query.scope === "account") {
+      if (req.method === "GET") return res.status(200).json(await K.getAccount(cfg, user, deps.fetchImpl));
+      if (req.method === "POST") { await K.updateAccount(cfg, user, body, deps.fetchImpl); return res.status(200).json(await K.getAccount(cfg, user, deps.fetchImpl)); }
+      if (req.method === "DELETE") {
+        if (body.confirm !== "DELETE") return res.status(400).json({ error: "Confirm by typing DELETE." });
+        await K.deleteAccount(cfg, user, deps.fetchImpl);
+        return res.status(200).json({ ok: true });
+      }
+    } else {
+      if (req.method === "POST") return res.status(200).json({ animal: await K.addAnimal(cfg, user, body, deps.fetchImpl) });
+      if (req.method === "PATCH") return res.status(200).json({ animal: await K.editAnimal(cfg, user, body, deps.fetchImpl) });
+      if (req.method === "DELETE") { await K.removeAnimal(cfg, user, body, deps.fetchImpl); return res.status(200).json({ ok: true }); }
+    }
+    res.setHeader("Allow", req.query.scope === "account" ? "GET, POST, DELETE" : "POST, PATCH, DELETE");
+    return res.status(405).json({ error: "Not allowed." });
+  } catch (e) {
+    return fail(res, e);
   }
 };
 
@@ -163,8 +260,10 @@ const handler = async (req, res, deps = {}) => {
   req.query = req.query || {};
   // Scans first, whatever the method (middleware.js sends every atr.pet request here).
   if (req.query.scan !== undefined) return scan(req, res, d);
+  const scope = req.query.scope;
+  if (scope === "claim" && req.method === "POST") return claim(req, res, d);
+  if (scope === "account" || scope === "animals") return account(req, res, d);
   if (req.method === "GET" && (req.query.group !== undefined || req.query.code !== undefined)) return lookup(req, res, d);
-  if (req.method === "POST") return register(req, res, d);
   res.setHeader("Allow", "GET, POST");
   res.setHeader("Cache-Control", "no-store");
   return res.status(req.method === "GET" ? 400 : 405).json({ error: "Not a plaque request." });

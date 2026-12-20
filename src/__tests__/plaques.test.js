@@ -3,7 +3,8 @@
  */
 // QR plaques: code normalisation, atr.pet host routing in middleware.js (before
 // the gate, never the app), the scan redirect and logging in /api/plaque, the
-// gated lookups and registration, and the migration's seed groups.
+// gated lookups, and the migration's seed groups. Accounts, claims and My
+// animals: keepers.test.js.
 
 import { handleGate } from "../../middleware";
 
@@ -146,10 +147,10 @@ describe("/api/plaque scans", () => {
     const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148";
     const { res, db } = await run({ query: { scan: "/ab2c" }, headers: { "user-agent": UA, "x-vercel-ip-city": "Lake%20Macquarie", "x-vercel-ip-country-region": "NSW", "x-vercel-ip-country": "AU", "x-vercel-ip-latitude": "-33.0" } });
     expect(res.statusCode).toBe(302);
-    expect(res.headers.location).toBe("https://app.allthingsreptile.com.au/group/bearded-dragon?plaque=AB2C");
+    expect(res.headers.location).toBe("https://app.allthingsreptile.com.au/plaque/AB2C");
     expect(res.headers["cache-control"]).toBe("no-store");
     const ins = db.calls.find(c => c.path === "/rest/v1/plaque_scans");
-    expect(ins.body).toEqual({ code: "AB2C", city: "Lake Macquarie", region: "NSW", country: "AU", device: "ios", source: "camera", destination: "https://app.allthingsreptile.com.au/group/bearded-dragon?plaque=AB2C" });
+    expect(ins.body).toEqual({ code: "AB2C", city: "Lake Macquarie", region: "NSW", country: "AU", device: "ios", source: "camera", destination: "https://app.allthingsreptile.com.au/plaque/AB2C" });
     const stored = JSON.stringify(ins.body);
     expect(stored).not.toMatch(/10\.9\.|Mozilla|-33/);
   });
@@ -161,12 +162,12 @@ describe("/api/plaque scans", () => {
 
   test("an override destination wins; a foreign one is never followed", async () => {
     expect((await run({ query: { scan: "/ZZ9Z" } })).res.headers.location).toBe("https://allthingsreptile.com.au/collections/dragons");
-    expect((await run({ query: { scan: "/XX9X" } })).res.headers.location).toBe("https://app.allthingsreptile.com.au/group/bearded-dragon?plaque=XX9X");
+    expect((await run({ query: { scan: "/XX9X" } })).res.headers.location).toBe("https://app.allthingsreptile.com.au/plaque/XX9X");
   });
 
   test("outside production the group page is a path on the same host (testable on the preview)", async () => {
     const { res } = await run({ query: { scan: "/AB2C" }, env: { ...ENV, VERCEL_ENV: "preview" } });
-    expect(res.headers.location).toBe("/group/bearded-dragon?plaque=AB2C");
+    expect(res.headers.location).toBe("/plaque/AB2C");
   });
 
   test("unknown, malformed and retired codes get the friendly page and log nothing", async () => {
@@ -219,19 +220,6 @@ describe("scan methods, bots and bodies", () => {
     expect(post.db.calls.some(c => c.path.includes("registrations"))).toBe(false);
   });
 
-  test("a body that can't be parsed is a 400, not a crash", async () => {
-    const res = mockRes();
-    const req = { method: "POST", query: {}, headers: { "content-type": "application/json", "x-forwarded-for": "10.201.0.1", cookie: `${gate.COOKIE}=${await gate.signToken({ testerId: "t", exp: gate.nowSec() + 3600 }, SECRET)}` } };
-    Object.defineProperty(req, "body", { get() { throw new Error("Invalid JSON"); } });
-    await plaque(req, res, { env: ENV, fetchImpl: fakeDb().fetchImpl, waitUntil: null });
-    expect(res.statusCode).toBe(400);
-  });
-
-  test("emails with control or non-ASCII space characters are refused before the database", () => {
-    expect(P.validateRegistration({ code: "AB2C", email: "a\u0000@b.co", species: "x" }).ok).toBe(false);
-    expect(P.validateRegistration({ code: "AB2C", email: "a\u0085b@c.co", species: "x" }).ok).toBe(false);
-    expect(P.validateRegistration({ code: "AB2C", email: "a.b+c@d.com.au", species: "x" }).ok).toBe(true);
-  });
 });
 
 describe("scan details", () => {
@@ -250,12 +238,11 @@ describe("scan details", () => {
   });
 });
 
-describe("/api/plaque gated lookups and registration", () => {
+describe("/api/plaque gated lookups", () => {
   const cookie = async () => ({ cookie: `${gate.COOKIE}=${await gate.signToken({ testerId: "t", exp: gate.nowSec() + 3600 }, SECRET)}` });
-  const JSON_CT = { "content-type": "application/json" };
 
-  test("no cookie or tester code before launch: 401 for group, code and register", async () => {
-    for (const r of [{ query: { group: "bearded-dragon" } }, { query: { code: "AB2C" } }, { method: "POST", headers: JSON_CT, body: { code: "AB2C", email: "a@b.co", species: "central-bearded-dragon" } }]) {
+  test("no cookie or tester code before launch: 401", async () => {
+    for (const r of [{ query: { group: "bearded-dragon" } }, { query: { code: "AB2C" } }]) {
       const { res, db } = await run(r);
       expect(res.statusCode).toBe(401);
       expect(db.calls.some(c => c.path.startsWith("/rest/v1/plaque"))).toBe(false);
@@ -266,55 +253,17 @@ describe("/api/plaque gated lookups and registration", () => {
     const g = await run({ query: { group: "bearded-dragon" }, headers: await cookie() });
     expect(g.res.body).toEqual({ group: GROUPS[0] });
     const c = await run({ query: { code: "ab2c" }, headers: await cookie() });
-    expect(c.res.body).toEqual({ plaque: { code: "AB2C", group: GROUPS[0] } });
+    expect(c.res.body).toEqual({ plaque: { code: "AB2C", name: "Bearded Dragon", species: GROUPS[0].species, claimable: false, yours: false, animal: null } });
+    expect(JSON.stringify(c.res.body)).not.toMatch(/pbkdf2|owner/);
     expect((await run({ query: { code: "RR2R" }, headers: await cookie() })).res.statusCode).toBe(404);
     expect((await run({ query: { group: "BAD SLUG" }, headers: await cookie() })).res.statusCode).toBe(404);
     expect((await run({ query: { group: "bearded-dragon" }, env: { ...ENV, ATR_PUBLIC: "true" } })).res.statusCode).toBe(200);
   });
 
-  test("registration: validated, stored lower-cased with consent time only when ticked", async () => {
-    const h = { ...JSON_CT, ...(await cookie()) };
-    const a = await run({ method: "POST", headers: h, body: { code: "ab2c", email: " Keeper@Example.COM ", species: "pygmy-bearded-dragon", marketingConsent: false } });
-    expect(a.res.statusCode).toBe(200);
-    const row = a.db.calls.find(c => c.path === "/rest/v1/plaque_registrations");
-    expect(row.query.get("on_conflict")).toBe("code,email");
-    expect(row.body).toEqual({ code: "AB2C", email: "keeper@example.com", species: "pygmy-bearded-dragon", marketing_consent: false, consent_at: null });
-
-    const b = await run({ method: "POST", headers: h, body: { code: "AB2C", email: "k@example.com", species: "central-bearded-dragon", marketingConsent: true } });
-    const rowB = b.db.calls.find(c => c.path === "/rest/v1/plaque_registrations").body;
-    expect(rowB.marketing_consent).toBe(true);
-    expect(Number.isNaN(Date.parse(rowB.consent_at))).toBe(false);
-  });
-
-  test("registration refusals", async () => {
-    const h = { ...JSON_CT, ...(await cookie()) };
-    const bad = [
-      [{ code: "AB2C", email: "nope", species: "central-bearded-dragon" }, 400],
-      [{ code: "AB2C", email: "a@b.co", species: "carpet-python" }, 400],
-      [{ code: "AB2C", email: "a@b.co", species: "central-bearded-dragon", marketingConsent: "yes" }, 400],
-      [{ code: "QQ2Q", email: "a@b.co", species: "central-bearded-dragon" }, 404],
-      [{ code: "RR2R", email: "a@b.co", species: "central-bearded-dragon" }, 404],
-      [{ code: "A", email: "a@b.co", species: "central-bearded-dragon" }, 400],
-    ];
-    for (const [body, status] of bad) {
-      const { res, db } = await run({ method: "POST", headers: h, body });
-      expect(res.statusCode).toBe(status);
-      expect(db.calls.some(c => c.path === "/rest/v1/plaque_registrations")).toBe(false);
-    }
-    expect((await run({ method: "POST", headers: await cookie(), body: { code: "AB2C" } })).res.statusCode).toBe(415);
-    const honey = await run({ method: "POST", headers: h, body: { code: "AB2C", email: "a@b.co", species: "central-bearded-dragon", website: "spam" } });
-    expect(honey.res.statusCode).toBe(200);
-    expect(honey.db.calls.some(c => c.path === "/rest/v1/plaque_registrations")).toBe(false);
-  });
-
-  test("registration is rate limited per address", async () => {
-    const h = { ...JSON_CT, ...(await cookie()), "x-forwarded-for": "10.200.0.1" };
-    const codes = [];
-    // Refused (ungated) tries don't use up the address's budget.
-    for (let i = 0; i < 25; i++) expect((await run({ method: "POST", headers: { ...JSON_CT, "x-forwarded-for": "10.200.0.1" }, body: {} })).res.statusCode).toBe(401);
-    for (let i = 0; i < 22; i++) codes.push((await run({ method: "POST", headers: h, body: { code: "AB2C", email: `a${i}@b.co`, species: "central-bearded-dragon" } })).res.statusCode);
-    expect(codes.slice(0, 20).every(c => c === 200)).toBe(true);
-    expect(codes[21]).toBe(429);
+  test("the old waitlist POST is gone", async () => {
+    const { res, db } = await run({ method: "POST", headers: { "content-type": "application/json", ...(await cookie()) }, body: { code: "AB2C", email: "a@b.co", species: "central-bearded-dragon" } });
+    expect(res.statusCode).toBe(405);
+    expect(db.calls.length).toBe(0);
   });
 });
 

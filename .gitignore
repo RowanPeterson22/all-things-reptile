@@ -24,3 +24,4 @@ yarn-error.log*
 
 # reference photo import output (reports, request budget)
 /scripts/out/
+/plaque-batches/

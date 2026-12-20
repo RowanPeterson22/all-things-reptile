@@ -22,6 +22,8 @@ import { useAdminAccess } from "./beta/adminAccess";
 import { accessFor } from "./constants/sections";
 import { SECTIONS as ALL_SECTIONS, shellFor } from "./constants/appLayout";
 import SpeciesScreen from "./screens/SpeciesScreen";
+import PlaqueGroupScreen from "./screens/PlaqueGroupScreen";
+import PlaqueRegisterScreen from "./screens/PlaqueRegisterScreen";
 import EnclosurePage from "./pages/care/EnclosurePage";
 import TempPage from "./pages/care/TempPage";
 import FeedingNutritionPage from "./pages/care/FeedingNutritionPage";
@@ -123,6 +125,21 @@ const DetailRoute = ({ table, legacy = {}, base, onBack, home = "/" }) => {
   return <PageComponent onBack={onBack} />;
 };
 
+// QR plaques (atr.pet/CODE lands on /group/<slug>?plaque=CODE; /plaque/CODE
+// registers it). Their own big titles; the group's name is on the page.
+const PLAQUE_TITLES = { group: "Your plaque", plaque: "Register your plaque" };
+const plaqueKind = (p) => { const m = /^\/(group|plaque)\/[^/]+$/.exec(p); return m ? m[1] : null; };
+
+const PlaqueGroupRoute = (props) => {
+  const { slug } = useParams();
+  const { search } = useLocation();
+  return <PlaqueGroupScreen key={slug} slug={slug} plaqueCode={new URLSearchParams(search).get("plaque") || ""} {...props} />;
+};
+const PlaqueRegisterRoute = (props) => {
+  const { code } = useParams();
+  return <PlaqueRegisterScreen key={code} code={code} {...props} />;
+};
+
 // Browser tab / history title for a path: "<page> · All Things Reptile".
 // Default names (the admin titles only change what's on screen).
 const SITE = "All Things Reptile";
@@ -138,6 +155,7 @@ export const titleFor = (path) => {
   if (first === "species" && second) return SPECIES_BY_SLUG[second] ? `${(speciesBySlug(second) || SPECIES_BY_SLUG[second]).name} · ${SITE}` : SITE;
   if (first === "care" && second) return GUIDES_BY_SLUG[second] ? `${GUIDES_BY_SLUG[second].title} · ${SITE}` : SITE;
   if (first === "admin") return `Admin · ${SITE}`;
+  if ((first === "group" || first === "plaque") && second) return `${PLAQUE_TITLES[first]} · ${SITE}`;
   const name = PATH_TITLES[path];
   return name ? `${name} · ${SITE}` : SITE;
 };
@@ -273,7 +291,7 @@ export function AppShell() {
   // ID, Community, My Profile), "Search" on /search; a single-screen visitor
   // gets the section's name.
   const tabLabel = tabByKey[activeTab] && tabByKey[activeTab].label;
-  const pageTitle = pathname === "/search" ? "Search" : (shell.full && tabLabel) || PATH_TITLES[pathname] || tabLabel || SITE;
+  const pageTitle = plaqueKind(pathname) ? PLAQUE_TITLES[plaqueKind(pathname)] : pathname === "/search" ? "Search" : (shell.full && tabLabel) || PATH_TITLES[pathname] || tabLabel || SITE;
 
   return (
     <ChromeContext.Provider value={chrome}>
@@ -315,6 +333,9 @@ export function AppShell() {
             <Route path="/credits"       element={allow(access.credits, <Suspense fallback={null}><CreditsScreen /></Suspense>)} />
             <Route path="/species/:slug" element={allow(access.speciesPages, <DetailRoute table={SPECIES_BY_SLUG} legacy={LEGACY_SPECIES} base="/species" onBack={handleBack} home={home} />)} />
             <Route path="/care/:slug"    element={allow(access.careGuides, <DetailRoute table={GUIDES_BY_SLUG} legacy={LEGACY_GUIDES} base="/care" onBack={handleBack} home={home} />)} />
+            <Route path="/group/:slug"   element={<PlaqueGroupRoute canOpen={access.speciesPages} live={liveContent}
+              onSpecies={(slug) => navigate(`/species/${slug}`, { state: { tab: activeTab } })} onRegister={(code) => navigate(`/plaque/${code}`)} />} />
+            <Route path="/plaque/:code"  element={<PlaqueRegisterRoute live={liveContent} />} />
             {["community", "profile"].map(k => (
               <Route key={k} path={`/${k}`} element={tabByKey[k]
                 ? <TabPage tab={tabByKey[k]} items={shell.tiles.filter(i => i.tab === k)} onOpen={go} onEditHome={k === "profile" ? () => go("/profile/home") : undefined} />

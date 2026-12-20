@@ -1,5 +1,5 @@
--- NOT YET APPLIED. Written 20 Dec 2026 (feature/plaques); Rowan applies it to
--- the atr project (ledcvbyiqkygcdleucqo) after review.
+-- Applied to the atr project (ledcvbyiqkygcdleucqo) on 20 Dec 2026 via the
+-- Supabase MCP, at Rowan's go-ahead (feature/plaques, PR #2).
 --
 -- QR plaques (Lake Macquarie expo, 7 Feb 2027). Every plaque has a unique
 -- 4-character code printed as HTTPS://ATR.PET/XXXX (20 characters: QR version

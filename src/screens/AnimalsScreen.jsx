@@ -10,7 +10,15 @@ import { SignInPanel, Message, PrimaryButton, SecondaryButton, TextButton, Error
 // care guide. Signed out: sign in first.
 
 // Type to find one of the app's species.
-export const SpeciesChooser = ({ value, onChange, species: allowed, live = false }) => {
+// legend: the group's label (a fieldset, so screen readers announce it).
+export const SpeciesChooser = ({ value, onChange, species: allowed, live = false, legend = "Species" }) => (
+  <fieldset style={{ border: "none", margin: 0, padding: 0, minWidth: 0 }}>
+    <legend style={{ ...labelStyle, padding: 0 }}>{legend}</legend>
+    <SpeciesChoice value={value} onChange={onChange} allowed={allowed} live={live} />
+  </fieldset>
+);
+
+const SpeciesChoice = ({ value, onChange, allowed, live }) => {
   const SPECIES = useSpeciesList(live);
   const [q, setQ] = useState("");
   const pool = allowed ? SPECIES.filter(s => allowed.includes(s.slug)) : SPECIES;
@@ -56,7 +64,6 @@ const AddAnimal = ({ onDone, live }) => {
   return (
     <form data-testid="add-animal" onSubmit={(e) => { e.preventDefault(); save(); }} noValidate style={{ ...panel, marginBottom: 16 }}>
       <div style={{ fontSize: 17, fontWeight: 700, color: T.text, marginBottom: 12 }}>Add an animal</div>
-      <div style={labelStyle}>Species</div>
       <SpeciesChooser value={species} onChange={setSpecies} live={live} />
       <label htmlFor="animal-name" style={labelStyle}>Name (optional)</label>
       <input id="animal-name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder="e.g. Spike" style={{ ...inputStyle, marginBottom: 14 }} />
@@ -138,7 +145,7 @@ const AnimalsScreen = ({ canOpen, onSpecies, live = false }) => {
   if (keeper.session.status === "out") {
     return <div style={pad}><SignInPanel title="Sign in to see your animals" intro="Keep all your animals in one place, each with its care guide. Enter your email and we'll send you a code. No password needed. New here? This creates your free account." /></div>;
   }
-  if (keeper.status === "error") return <div style={pad}><Message title="Couldn't load your animals">{keeper.error}</Message></div>;
+  if (keeper.status === "error") return <div style={pad}><Message title="Couldn't load your animals" onRetry={keeper.reload}>{keeper.error}</Message></div>;
   if (keeper.status !== "ok") return <div style={{ ...pad, fontSize: 14, color: T.muted }}>Loading…</div>;
 
   return (

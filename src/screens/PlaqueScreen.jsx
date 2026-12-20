@@ -97,8 +97,7 @@ const PlaqueScreen = ({ code: rawCode, canOpen, canRegister, live = false, onSpe
           <div style={{ fontSize: 13, color: T.muted, lineHeight: 1.5, marginBottom: 14 }}>On the card that came with your plaque.</div>
         </>}
         {members.length > 1 && <>
-          <div style={labelStyle}>Your species</div>
-          <SpeciesChooser value={species} onChange={setSpecies} species={p.species} live={live} />
+          <SpeciesChooser legend="Your species" value={species} onChange={setSpecies} species={p.species} live={live} />
         </>}
         <label htmlFor="claim-name" style={labelStyle}>Your animal's name (optional)</label>
         <input id="claim-name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder="e.g. Spike" style={{ ...inputStyle, marginBottom: 14 }} />

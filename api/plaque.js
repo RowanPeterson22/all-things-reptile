@@ -47,12 +47,16 @@ const { verifyClaimCode } = require("../lib/claimCode");
 // Scans: generous (an expo crowd can share one address), just enough to slow
 // someone walking the code space. Registration: tight.
 const scanLimited = makeRateLimiter({ windowMs: 60 * 1000, max: 60 });
-const lookupLimited = makeRateLimiter({ windowMs: 60 * 1000, max: 30 });
+// Lookups: every scan lands on the plaque's page, which looks the plaque up,
+// so an expo crowd behind one address needs room. Counted after the gate.
+const lookupLimited = makeRateLimiter({ windowMs: 60 * 1000, max: 120 });
 // Counted only once a request has passed the gate, so an expo crowd behind one
 // address (venue Wi-Fi, carrier NAT) isn't locked out by others' failed tries.
 // Claims: generous per request (a keeper may register a dozen plaques after
-// the expo), but only 10 wrong claim codes a minute per keeper and address.
-const claimLimited = makeRateLimiter({ windowMs: 60 * 1000, max: 40 });
+// the expo, and a crowd can share one address), but only 10 wrong claim codes
+// a minute per keeper. 31^8 claim codes make guessing pointless anyway.
+const claimLimited = makeRateLimiter({ windowMs: 60 * 1000, max: 200 });
+const claimUserLimited = makeRateLimiter({ windowMs: 60 * 1000, max: 40 });
 const BAD_WINDOW_MS = 60 * 1000;
 const BAD_MAX = 10;
 const badTries = new Map(); // key → [times of wrong claim codes]
@@ -137,9 +141,9 @@ const gated = async (req, res, deps) => {
 // the animal it's linked to. It never says whether someone else does: that
 // only comes out once a correct claim code is entered.
 const lookup = async (req, res, deps) => {
-  if (lookupLimited(clientIp(req))) return res.status(429).json({ error: "Too many tries. Wait a minute." });
   const cfg = await gated(req, res, deps);
   if (!cfg) return undefined;
+  if (lookupLimited(clientIp(req))) return res.status(429).json({ error: "Too many tries. Wait a minute." });
   try {
     if (req.query.group !== undefined) {
       const group = await P.findGroup(cfg, String(req.query.group), deps.fetchImpl);
@@ -148,7 +152,8 @@ const lookup = async (req, res, deps) => {
     const plaque = await P.findPlaque(cfg, String(req.query.code), deps.fetchImpl);
     const view = plaque && await P.plaqueView(cfg, plaque, deps.fetchImpl);
     if (!view) return res.status(404).json({ error: "We couldn't find that plaque." });
-    const user = K.bearer(req) ? await K.verifyKeeper(cfg, req, deps.fetchImpl) : null;
+    // If the account service is down, show the plaque as if signed out.
+    const user = K.bearer(req) ? await K.verifyKeeper(cfg, req, deps.fetchImpl).catch(() => null) : null;
     const yours = Boolean(user && plaque.owner === user.id);
     const animal = yours ? await K.animalForPlaque(cfg, user.id, plaque.code, deps.fetchImpl) : null;
     return res.status(200).json({ plaque: { ...view, claimable: plaque.claimable, yours, animal } });
@@ -191,7 +196,7 @@ const claim = async (req, res, deps) => {
   if (!body) return undefined;
   const k = await keeper(req, res, deps);
   if (!k) return undefined;
-  if (claimLimited(clientIp(req)) || claimLimited(`u:${k.user.id}`)) return res.status(429).json({ error: "Too many tries. Wait a minute." });
+  if (claimLimited(clientIp(req)) || claimUserLimited(k.user.id)) return res.status(429).json({ error: "Too many tries. Wait a minute." });
   const { cfg, user } = k;
   try {
     const plaque = await P.findPlaque(cfg, typeof body.code === "string" ? body.code : "", deps.fetchImpl);
@@ -202,23 +207,37 @@ const claim = async (req, res, deps) => {
     const species = view.species.length === 1 ? view.species[0] : body.species;
     if (!view.species.includes(species) || !K.validSpecies(species)) return res.status(400).json({ error: "Choose your species." });
 
+    const existing = plaque.owner === user.id ? await K.animalForPlaque(cfg, user.id, plaque.code, deps.fetchImpl) : null;
+    if (existing) return res.status(200).json({ animal: existing });
+    // Room for one more animal, before taking the plaque.
+    if (await K.countAnimals(cfg, user.id, deps.fetchImpl) >= K.MAX_ANIMALS) return res.status(400).json({ error: `You can keep up to ${K.MAX_ANIMALS} animals here.` });
+
     if (plaque.owner !== user.id) {
       if (!plaque.claimable) return res.status(409).json({ error: "This plaque can't be registered online. Email us at sales@allthingsreptile.com.au." });
-      const who = [clientIp(req), `u:${user.id}`];
+      const who = [`u:${user.id}`];
       if (tooManyBad(who)) return res.status(429).json({ error: "Too many wrong claim codes. Wait a minute." });
       if (!(await verifyClaimCode(typeof body.claimCode === "string" ? body.claimCode : "", plaque.claimCodeHash))) {
         noteBad(who);
         return res.status(403).json({ error: "That claim code doesn't match this plaque. Check the card that came with it." });
       }
-      if (plaque.owner || !(await K.takeOwnership(cfg, plaque.code, user.id, deps.fetchImpl))) {
-        return res.status(409).json({ error: "This plaque is already registered to another account. If it's yours, email us at sales@allthingsreptile.com.au." });
+      const taken = plaque.owner ? false : await K.takeOwnership(cfg, plaque.code, user.id, deps.fetchImpl);
+      if (!taken) {
+        // Someone got there first, or it was this keeper's own double tap.
+        const now = await P.findPlaque(cfg, plaque.code, deps.fetchImpl);
+        if (!now || now.owner !== user.id) {
+          return res.status(409).json({ error: "This plaque is already registered to another account. If it's yours, email us at sales@allthingsreptile.com.au." });
+        }
       }
     }
-    const existing = await K.animalForPlaque(cfg, user.id, plaque.code, deps.fetchImpl);
-    if (existing) return res.status(200).json({ animal: existing });
-    if (await K.countAnimals(cfg, user.id, deps.fetchImpl) >= K.MAX_ANIMALS) return res.status(400).json({ error: `You can keep up to ${K.MAX_ANIMALS} animals here.` });
-    const animal = await K.insertAnimal(cfg, { user_id: user.id, species, name: name.value, plaque_code: plaque.code }, deps.fetchImpl);
-    return res.status(200).json({ animal });
+    try {
+      const animal = await K.insertAnimal(cfg, { user_id: user.id, species, name: name.value, plaque_code: plaque.code }, deps.fetchImpl);
+      return res.status(200).json({ animal });
+    } catch (e) {
+      // A double tap: the other request added it.
+      const again = await K.animalForPlaque(cfg, user.id, plaque.code, deps.fetchImpl);
+      if (again) return res.status(200).json({ animal: again });
+      throw e;
+    }
   } catch (e) {
     return fail(res, e);
   }

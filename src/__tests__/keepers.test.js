@@ -58,7 +58,8 @@ const fakeSupabase = ({ plaques = [], groups = [] } = {}) => {
       if (m === "PATCH") { mine.forEach(k => Object.assign(k, body)); return ok(null, 204); }
     }
     if (u.pathname === "/rest/v1/animals") {
-      const match = (a) => (!eqv(q, "user_id") || a.user_id === eqv(q, "user_id")) && (!eqv(q, "id") || a.id === eqv(q, "id")) && (!eqv(q, "plaque_code") || a.plaque_code === eqv(q, "plaque_code"));
+      const match = (a) => (!eqv(q, "user_id") || a.user_id === eqv(q, "user_id")) && (!eqv(q, "id") || a.id === eqv(q, "id")) && (!eqv(q, "plaque_code") || a.plaque_code === eqv(q, "plaque_code"))
+        && (q.get("plaque_code") !== "is.null" || !a.plaque_code);
       if (m === "GET") return ok(db.animals.filter(match));
       if (m === "POST") {
         if (body.plaque_code && db.animals.some(a => a.plaque_code === body.plaque_code)) return { ok: false, status: 409, json: async () => ({}) };
@@ -263,6 +264,44 @@ describe("registering a plaque", () => {
     expect(ok.body.animal.species).toBe("eastern-bearded-dragon");
     expect((await run(sb, { method: "POST", query: { scope: "claim" }, token: "a.b.alice", body: { code: "NP2C", claimCode: "NXZN-UW7C" } })).statusCode).toBe(409);
     expect((await run(sb, { method: "POST", query: { scope: "claim" }, token: "a.b.alice", body: { code: "ZZZZ", claimCode: "NXZN-UW7C" } })).statusCode).toBe(404);
+  });
+
+  test("a plaque's animal keeps the plaque's species; other animals can change", async () => {
+    const sb = world();
+    const c = await run(sb, { method: "POST", query: { scope: "claim" }, token: "a.b.alice", body: { code: "AB2C", claimCode: "NXZN-UW7C" } });
+    expect((await run(sb, { method: "PATCH", query: { scope: "animals" }, token: "a.b.alice", body: { id: c.body.animal.id, species: "woma-python" } })).statusCode).toBe(404);
+    expect(sb.db.animals[0].species).toBe("pygmy-bearded-dragon");
+    expect((await run(sb, { method: "PATCH", query: { scope: "animals" }, token: "a.b.alice", body: { id: c.body.animal.id, name: "Spike" } })).statusCode).toBe(200);
+  });
+
+  test("a keeper with a full list doesn't take the plaque", async () => {
+    const sb = world();
+    for (let i = 0; i < K.MAX_ANIMALS; i++) sb.db.animals.push({ id: `f${i}`, user_id: ALICE.id, species: "woma-python", plaque_code: null, created_at: "2026" });
+    const r = await run(sb, { method: "POST", query: { scope: "claim" }, token: "a.b.alice", body: { code: "AB2C", claimCode: "NXZN-UW7C" } });
+    expect(r.statusCode).toBe(400);
+    expect(sb.db.plaques.find(p => p.code === "AB2C").owner_user_id).toBeNull();
+  });
+
+  test("a double tap by the owner isn't reported as someone else's plaque", async () => {
+    const sb = world();
+    // The first request has taken the plaque but not yet added the animal.
+    sb.db.plaques.find(p => p.code === "AB2C").owner_user_id = ALICE.id;
+    const realTake = K.takeOwnership;
+    const r = await run(sb, { method: "POST", query: { scope: "claim" }, token: "a.b.alice", body: { code: "AB2C", claimCode: "NXZN-UW7C" } });
+    expect(realTake).toBe(K.takeOwnership);
+    expect(r.statusCode).toBe(200);
+    expect(sb.db.animals).toHaveLength(1);
+  });
+
+  test("the plaque page still loads, as signed out, when the account service is down", async () => {
+    const sb = world();
+    const base = sb.fetchImpl;
+    const down = { fetchImpl: jest.fn(async (url, init) => (String(url).includes("/auth/v1/user") ? Promise.reject(new Error("down")) : base(url, init))) };
+    const err = jest.spyOn(console, "error").mockImplementation(() => {});
+    const page = await run(down, { query: { code: "AB2C" }, token: "a.b.alice" });
+    err.mockRestore();
+    expect(page.statusCode).toBe(200);
+    expect(page.body.plaque.yours).toBe(false);
   });
 
   test("wrong claim codes are limited per keeper (right ones aren't)", async () => {

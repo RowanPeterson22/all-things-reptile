@@ -370,9 +370,17 @@ async function newPage(browser, width, dpr = 1) {
 // screens show "not switched on", which is checked too.
 const SESSION = JSON.stringify({ access_token: "a.b.c", token_type: "bearer", expires_in: 3600, expires_at: 4102444800, refresh_token: "r",
   user: { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", email: "a.very.long.keeper.email.address@example.com.au", aud: "authenticated", role: "authenticated", email_confirmed_at: "2026-12-20T00:00:00Z", app_metadata: {}, user_metadata: {}, created_at: "2026-12-20T00:00:00Z" } });
+const signedInState = new WeakMap(); // page → whether the app was loaded signed in
 async function visit(p, r) {
+  const want = Boolean(r.signedIn);
+  if ((signedInState.get(p) || false) !== want) {
+    // The app reads the session at start-up: reload it (with the splash).
+    await p.evaluate(([on, s]) => { try { if (on) localStorage.setItem("atr-auth", s); else localStorage.removeItem("atr-auth"); } catch (e) { /* private mode */ } }, [want, SESSION]);
+    await p.goto("http://atr.local/");
+    await wait(p, 3400);
+    signedInState.set(p, want);
+  }
   await go(p, "/");            // reset screen state (e.g. an open category)
-  await p.evaluate(([on, s]) => { try { if (on) localStorage.setItem("atr-auth", s); else localStorage.removeItem("atr-auth"); } catch (e) { /* private mode */ } }, [Boolean(r.signedIn), SESSION]);
   await go(p, r.url);
   await settle(p);
   if (r.after) { await r.after(p); await settle(p); }

@@ -28,7 +28,7 @@ const AccountScreen = () => {
   if (keeper.session.status === "off") return <div style={pad}><Message title="Coming soon">ATR accounts aren't switched on yet.</Message></div>;
   if (keeper.session.status === "unknown") return <div style={{ ...pad, fontSize: 14, color: T.muted }}>Loading…</div>;
   if (keeper.session.status === "out") return <div style={pad}><SignInPanel /></div>;
-  if (keeper.status === "error") return <div style={pad}><Message title="Couldn't load your account">{keeper.error}</Message></div>;
+  if (keeper.status === "error") return <div style={pad}><Message title="Couldn't load your account" onRetry={keeper.reload}>{keeper.error}</Message></div>;
   if (keeper.status !== "ok") return <div style={{ ...pad, fontSize: 14, color: T.muted }}>Loading…</div>;
 
   const passkey = async () => {

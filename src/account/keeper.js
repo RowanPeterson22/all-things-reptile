@@ -33,11 +33,15 @@ const listeners = new Set();
 const set = (next) => { state = { ...state, ...next }; listeners.forEach(l => l()); };
 const subscribe = (l) => { listeners.add(l); return () => listeners.delete(l); };
 
+// Results land only if the same keeper is still signed in (a shared phone:
+// someone signs out and another signs in while a request is in flight).
+const forSame = (uid, fn) => { if (uid === forUser) fn(); };
+
 export const loadKeeper = async (fetchImpl) => {
+  const uid = forUser;
   set({ status: "loading", error: "" });
   const r = await call("GET", "scope=account", undefined, fetchImpl);
-  if (r.ok) set({ status: "ok", account: r.data.account, animals: r.data.animals || [] });
-  else set({ status: "error", error: r.error });
+  forSame(uid, () => (r.ok ? set({ status: "ok", account: r.data.account, animals: r.data.animals || [] }) : set({ status: "error", error: r.error })));
   return r;
 };
 
@@ -52,32 +56,37 @@ export const useKeeper = (fetchImpl) => {
     if (uid) loadKeeper(fetchImpl);
     else set({ status: "idle", account: null, animals: [], error: "" });
   }, [session.status, session.user, fetchImpl]);
-  return { session, ...data };
+  return { session, ...data, reload: () => loadKeeper(fetchImpl) };
 };
 
 const withAnimal = (animal) => {
+  if (!animal) return;
   const rest = state.animals.filter(a => a.id !== animal.id);
   set({ animals: [...rest, animal].sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt))) });
 };
 
 export const addAnimal = async ({ species, name }, fetchImpl) => {
+  const uid = forUser;
   const r = await call("POST", "scope=animals", { species, name: name || null }, fetchImpl);
-  if (r.ok) withAnimal(r.data.animal);
+  if (r.ok) forSame(uid, () => withAnimal(r.data.animal));
   return r;
 };
 export const editAnimal = async (id, changes, fetchImpl) => {
+  const uid = forUser;
   const r = await call("PATCH", "scope=animals", { id, ...changes }, fetchImpl);
-  if (r.ok) withAnimal(r.data.animal);
+  if (r.ok) forSame(uid, () => withAnimal(r.data.animal));
   return r;
 };
 export const removeAnimal = async (id, fetchImpl) => {
+  const uid = forUser;
   const r = await call("DELETE", "scope=animals", { id }, fetchImpl);
-  if (r.ok) set({ animals: state.animals.filter(a => a.id !== id) });
+  if (r.ok) forSame(uid, () => set({ animals: state.animals.filter(a => a.id !== id) }));
   return r;
 };
 export const updateAccount = async (changes, fetchImpl) => {
+  const uid = forUser;
   const r = await call("POST", "scope=account", changes, fetchImpl);
-  if (r.ok) set({ account: r.data.account, animals: r.data.animals || state.animals });
+  if (r.ok) forSame(uid, () => set({ account: r.data.account, animals: r.data.animals || state.animals }));
   return r;
 };
 export const deleteAccount = async (fetchImpl) => call("DELETE", "scope=account", { confirm: "DELETE" }, fetchImpl);
@@ -88,8 +97,9 @@ export const fetchPlaque = async (code, fetchImpl) => {
   return r.ok && r.data && r.data.plaque ? { ok: true, plaque: r.data.plaque } : { ok: false, status: r.status };
 };
 export const claimPlaque = async ({ code, claimCode, species, name }, fetchImpl) => {
+  const uid = forUser;
   const r = await call("POST", "scope=claim", { code, claimCode, species, name: name || null }, fetchImpl);
-  if (r.ok) withAnimal(r.data.animal);
+  if (r.ok) forSame(uid, () => withAnimal(r.data.animal));
   return r;
 };
 

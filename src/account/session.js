@@ -44,7 +44,7 @@ export const getClient = () => {
         set({ status: user ? "in" : "out", user });
       });
       return client;
-    });
+    }).catch((e) => { clientPromise = null; throw e; }); // a failed chunk load can be retried
   }
   return clientPromise;
 };

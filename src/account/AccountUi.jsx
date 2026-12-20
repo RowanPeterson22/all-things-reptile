@@ -34,10 +34,11 @@ export const ErrorLine = ({ children }) => children
   ? <div role="alert" style={{ fontSize: 14, color: T.no, background: T.noBg, borderRadius: SIZE.radius, padding: "10px 14px", margin: "0 0 14px" }}>{children}</div>
   : null;
 
-export const Message = ({ title, children, testId }) => (
+export const Message = ({ title, children, testId, onRetry }) => (
   <div data-testid={testId} style={panel}>
     <div style={{ fontSize: 17, fontWeight: 700, color: T.text, marginBottom: 6 }}>{title}</div>
     <div style={{ fontSize: 14, color: T.muted, lineHeight: 1.6 }}>{children}</div>
+    {onRetry && <SecondaryButton onClick={onRetry} style={{ marginTop: 14 }}>Try again</SecondaryButton>}
   </div>
 );
 

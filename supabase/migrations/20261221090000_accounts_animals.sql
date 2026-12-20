@@ -1,5 +1,8 @@
 -- NOT YET APPLIED. Written 20 Dec 2026 (feature/accounts); Rowan applies it to
--- the atr project (ledcvbyiqkygcdleucqo) after review.
+-- the atr project (ledcvbyiqkygcdleucqo) after review, then merges
+-- feature/accounts straight away: the new code reads the columns added here
+-- (scans fail until it's applied), and main's code doesn't use them. The old
+-- email waitlist is dropped by the next migration, after the merge.
 --
 -- ATR keeper accounts (D7 step 1), My animals and plaque ownership.
 -- Decided by Rowan, 20 Dec 2026:
@@ -53,7 +56,7 @@ create index plaques_species on public.plaques (species);
 comment on column public.plaques.species is 'The one species this plaque is for (app slug, D4). Null for a generic group plaque.';
 
 -- Plaque ownership. claim_code_hash: PBKDF2-SHA256 of the packed claim code
--- (scripts/lib/claimCode.cjs format "pbkdf2-sha256$<iterations>$<salt>$<hash>").
+-- (lib/claimCode.js format "pbkdf2-sha256$<iterations>$<salt>$<hash>").
 -- A plaque without one can't be claimed (e.g. test plaques made before this).
 alter table public.plaques
   add column claim_code_hash text check (claim_code_hash is null or (char_length(claim_code_hash) <= 200 and claim_code_hash ~ '^pbkdf2-sha256\$[0-9]{5,7}\$[A-Za-z0-9_-]{16,64}\$[A-Za-z0-9_-]{32,128}$')),
@@ -80,10 +83,6 @@ create trigger plaques_owner_cleared before insert or update on public.plaques
   for each row execute function public.plaques_owner_cleared();
 create index plaques_owner on public.plaques (owner_user_id);
 comment on column public.plaques.claim_code_hash is 'Hash of the private claim code packed with the plaque. Never store the code itself.';
-
--- The email waitlist is replaced by accounts (only test rows existed).
-drop table public.plaque_registrations;
-drop function if exists public.plaque_registrations_keep_consent();
 
 -- Keep updated_at honest (plaques_touch() comes from the plaques migration).
 create trigger keepers_touch before update on public.keepers
@@ -119,7 +118,13 @@ revoke all on table public.keepers, public.animals from service_role;
 grant select, insert, update, delete on table public.keepers to service_role;
 grant select, insert, update, delete on table public.animals to service_role;
 
--- My animals and Account become built sections a tester can be given.
+-- My animals and Account become built sections. Their seeded rows said
+-- "soon / testers" (placeholders); switch them on: before launch a tester
+-- still needs each section ticked in /admin → Testers (admins see them), and
+-- after launch everyone can register plaques (the expo is 7 Feb 2027).
+update public.app_sections set status = 'live', audience = 'everyone', updated_at = now() where key in ('collection', 'account');
+
+-- They can be given to testers one by one.
 alter table public.beta_testers drop constraint beta_testers_sections_known;
 alter table public.beta_testers add constraint beta_testers_sections_known
   check (sections <@ array['id', 'species', 'care', 'licensing', 'glossary', 'search', 'credits', 'collection', 'account']::text[]);
